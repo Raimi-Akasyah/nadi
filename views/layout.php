@@ -3,6 +3,7 @@
 $pageTitle = isset($title) && $title !== '' ? $title . ' | ' . config()['app']['name'] : config()['app']['name'];
 $bodyClass = $bodyClass ?? '';
 $hideHeader = $hideHeader ?? false;
+require_once __DIR__ . '/icons.php';
 ?><!doctype html>
 <html lang="ms">
 <head>
