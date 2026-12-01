@@ -521,3 +521,56 @@ function external_enrollment_stats(): array
         return [];
     }
 }
+
+/** Fetch paginated rows from external_enrollments. Returns empty array if table does not exist. */
+function external_enrollment_rows(int $limit, int $offset, string $search = '', string $status = ''): array
+{
+    try {
+        $pdo = db();
+        $where = ['1=1'];
+        $params = [];
+        if ($search !== '') {
+            $where[] = '(first_name LIKE ? OR last_name LIKE ? OR email LIKE ?)';
+            $s = '%' . $search . '%';
+            $params[] = $s; $params[] = $s; $params[] = $s;
+        }
+        if ($status === 'completed') {
+            $where[] = 'completed_at IS NOT NULL';
+        } elseif ($status === 'pending') {
+            $where[] = 'completed_at IS NULL';
+        }
+        $sql = 'SELECT * FROM external_enrollments WHERE ' . implode(' AND ', $where)
+             . ' ORDER BY enrolled_at DESC LIMIT ' . (int)$limit . ' OFFSET ' . (int)$offset;
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    } catch (\Exception $e) {
+        return [];
+    }
+}
+
+/** Count rows in external_enrollments matching search/status. */
+function external_enrollment_count(string $search = '', string $status = ''): int
+{
+    try {
+        $pdo = db();
+        $where = ['1=1'];
+        $params = [];
+        if ($search !== '') {
+            $where[] = '(first_name LIKE ? OR last_name LIKE ? OR email LIKE ?)';
+            $s = '%' . $search . '%';
+            $params[] = $s; $params[] = $s; $params[] = $s;
+        }
+        if ($status === 'completed') {
+            $where[] = 'completed_at IS NOT NULL';
+        } elseif ($status === 'pending') {
+            $where[] = 'completed_at IS NULL';
+        }
+        $sql = 'SELECT COUNT(*) FROM external_enrollments WHERE ' . implode(' AND ', $where);
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return (int)$stmt->fetchColumn();
+    } catch (\Exception $e) {
+        return 0;
+    }
+}

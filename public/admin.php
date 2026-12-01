@@ -39,6 +39,10 @@ if (!admin_signed_in()) {
 $search = mb_substr(normalize_name(is_string($_GET['q'] ?? null) ? $_GET['q'] : ''), 0, 100);
 $status = in_array($_GET['status'] ?? '', ['sijil', 'belum'], true) ? $_GET['status'] : '';
 
+// External enrollments search/filter
+$extSearch = mb_substr(trim(is_string($_GET['eq'] ?? null) ? $_GET['eq'] : ''), 0, 100);
+$extStatus = in_array($_GET['estatus'] ?? '', ['completed', 'pending'], true) ? $_GET['estatus'] : '';
+
 // Filters
 $negeri   = trim(is_string($_GET['negeri'] ?? null) ? $_GET['negeri'] : '');
 $nadi     = trim(is_string($_GET['nadi'] ?? null) ? $_GET['nadi'] : '');
@@ -65,6 +69,11 @@ render('admin', [
     'bodyClass'     => 'admin-page',
     'dash'          => admin_dashboard($filters),
     'ext'           => external_enrollment_stats(),
+    'extRows'       => external_enrollment_rows(ADMIN_PAGE_SIZE, (max(1, (int)($_GET['ep'] ?? 1)) - 1) * ADMIN_PAGE_SIZE, $extSearch, $extStatus),
+    'extTotal'      => external_enrollment_count($extSearch, $extStatus),
+    'extPage'       => max(1, (int)($_GET['ep'] ?? 1)),
+    'extSearch'     => $extSearch,
+    'extStatus'     => $extStatus,
     'rows'          => admin_learner_summaries(admin_learners_find($courseKey, $search, $status, ADMIN_PAGE_SIZE, ($page - 1) * ADMIN_PAGE_SIZE, $filters)),
     'total'         => $total,
     'page'          => $page,

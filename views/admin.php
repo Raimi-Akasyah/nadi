@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /** @var array $dash admin_dashboard() */
 /** @var array $rows admin_learner_summaries() */
 /** @var array $ext  external_enrollment_stats() */
@@ -24,7 +24,7 @@ $course = $dash['course'];
 ?>
 <div class="adm">
 
-  <!-- ═══ TOP BAR ═══ -->
+  <!-- â•â•â• TOP BAR â•â•â• -->
   <div class="adm-topbar">
     <div class="adm-topbar-left">
       <span class="adm-topbar-label">Panel Penganjur</span>
@@ -40,14 +40,14 @@ $course = $dash['course'];
     </div>
   </div>
 
-  <!-- ═══ TAB NAV ═══ -->
+  <!-- â•â•â• TAB NAV â•â•â• -->
   <nav class="adm-tabnav">
     <a class="adm-tabnav-item adm-tabnav-item--active" href="admin.php">Dashboard LMS</a>
     <a class="adm-tabnav-item" href="programme.php">Dashboard Programme</a>
     <a class="adm-tabnav-item" href="centres.php">Pusat NADI</a>
   </nav>
 
-  <!-- ═══ STAT CARDS ═══ -->
+  <!-- â•â•â• STAT CARDS â•â•â• -->
   <div class="adm-stats">
     <div class="adm-stat adm-stat--blue">
       <div class="adm-stat-top">
@@ -76,46 +76,105 @@ $course = $dash['course'];
   </div>
   <p class="adm-footnote"><?= icon('info') ?> "Mula" bermaksud peserta telah menyelesaikan sekurang-kurangnya satu pelajaran.</p>
 
-  <!-- ═══ EXTERNAL ENROLLMENT STATS ═══ -->
+  <!-- ═══ EXTERNAL ENROLLMENTS ═══ -->
   <?php if (!empty($ext)): ?>
-  <div class="adm-section-label">Platform Luar (Teachable)</div>
-  <div class="adm-stats">
+  <div class="adm-section-label">Platform Luar (Teachable) — <?= e($ext['total']) ?> enrolmen</div>
+  <div class="adm-stats" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))">
     <div class="adm-stat adm-stat--blue">
-      <div class="adm-stat-top">
-        <span class="adm-stat-label">Jumlah Enrolmen</span>
-        <span class="adm-stat-icon"><?= icon('user') ?></span>
-      </div>
+      <div class="adm-stat-top"><span class="adm-stat-label">Jumlah Enrolmen</span><span class="adm-stat-icon"><?= icon('user') ?></span></div>
       <div class="adm-stat-num"><?= e($ext['total']) ?></div>
-      <div class="adm-stat-sub">dari CSV import</div>
     </div>
     <div class="adm-stat adm-stat--green">
-      <div class="adm-stat-top">
-        <span class="adm-stat-label">Sijil Dikeluarkan</span>
-        <span class="adm-stat-icon"><?= icon('award') ?></span>
-      </div>
+      <div class="adm-stat-top"><span class="adm-stat-label">Sijil</span><span class="adm-stat-icon"><?= icon('award') ?></span></div>
       <div class="adm-stat-num"><?= e($ext['certificates']) ?></div>
-      <div class="adm-stat-sub"><?= $ext['total'] > 0 ? round($ext['certificates'] * 100 / $ext['total']) . '% daripada enrolmen' : '—' ?></div>
+      <div class="adm-stat-sub"><?= $ext['total'] > 0 ? round($ext['certificates'] * 100 / $ext['total']) . '%' : '&#8212;' ?></div>
     </div>
     <div class="adm-stat adm-stat--amber">
-      <div class="adm-stat-top">
-        <span class="adm-stat-label">Selesai Kursus</span>
-        <span class="adm-stat-icon"><?= icon('check') ?></span>
-      </div>
+      <div class="adm-stat-top"><span class="adm-stat-label">Selesai</span><span class="adm-stat-icon"><?= icon('check') ?></span></div>
       <div class="adm-stat-num"><?= e($ext['completed']) ?></div>
-      <div class="adm-stat-sub"><?= $ext['total'] > 0 ? round($ext['completed'] * 100 / $ext['total']) . '% daripada enrolmen' : '—' ?></div>
+      <div class="adm-stat-sub"><?= $ext['total'] > 0 ? round($ext['completed'] * 100 / $ext['total']) . '%' : '&#8212;' ?></div>
     </div>
-    <div class="adm-stat" style="border-top-color:var(--muted)">
-      <div class="adm-stat-top">
-        <span class="adm-stat-label">Belum Selesai</span>
-        <span class="adm-stat-icon"><?= icon('refresh') ?></span>
-      </div>
+    <div class="adm-stat">
+      <div class="adm-stat-top"><span class="adm-stat-label">Belum Selesai</span><span class="adm-stat-icon"><?= icon('refresh') ?></span></div>
       <div class="adm-stat-num"><?= e($ext['in_progress']) ?></div>
-      <div class="adm-stat-sub"><?= $ext['total'] > 0 ? round($ext['in_progress'] * 100 / $ext['total']) . '% daripada enrolmen' : '—' ?></div>
+      <div class="adm-stat-sub"><?= $ext['total'] > 0 ? round($ext['in_progress'] * 100 / $ext['total']) . '%' : '&#8212;' ?></div>
     </div>
+  </div>
+
+  <div class="adm-card">
+    <div class="adm-learner-head">
+      <h2 class="adm-card-title" style="margin:0">Senarai Enrolmen Platform Luar <span class="adm-count"><?= e($extTotal) ?></span></h2>
+      <form method="get" action="admin.php" class="adm-search-row">
+        <input type="hidden" name="q" value="<?= e($search) ?>">
+        <input type="hidden" name="status" value="<?= e($status) ?>">
+        <?php foreach ($filters as $k => $v): if ($v === '') continue; ?>
+          <input type="hidden" name="<?= e($k) ?>" value="<?= e($v) ?>">
+        <?php endforeach; ?>
+        <input type="search" name="eq" value="<?= e($extSearch) ?>" class="adm-input adm-search-input" placeholder="Cari nama atau e-mel...">
+        <select name="estatus" class="adm-select">
+          <option value=""<?= $extStatus === '' ? ' selected' : '' ?>>Semua</option>
+          <option value="completed"<?= $extStatus === 'completed' ? ' selected' : '' ?>>Selesai</option>
+          <option value="pending"<?= $extStatus === 'pending' ? ' selected' : '' ?>>Belum Selesai</option>
+        </select>
+        <button type="submit" class="adm-btn adm-btn--primary adm-btn--sm"><?= icon('search') ?> Cari</button>
+      </form>
+    </div>
+    <?php if (empty($extRows)): ?>
+      <div class="adm-empty"><?= icon('search') ?><p>Tiada rekod dijumpai.</p></div>
+    <?php else: ?>
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>E-mel</th>
+              <th>Tarikh Daftar</th>
+              <th>Tarikh Selesai</th>
+              <th class="adm-th-num">% Selesai</th>
+              <th class="adm-th-num">Sijil</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach ($extRows as $er): ?>
+            <tr>
+              <td><span class="adm-name"><?= e(trim($er['first_name'] . ' ' . $er['last_name'])) ?></span></td>
+              <td><a href="mailto:<?= e($er['email']) ?>" class="adm-link"><?= e($er['email']) ?></a></td>
+              <td class="adm-nowrap"><?= e($er['enrolled_at'] ?? '&#8212;') ?></td>
+              <td class="adm-nowrap"><?= $er['completed_at'] ? e($er['completed_at']) : '<span class="adm-pill adm-pill--grey">Belum</span>' ?></td>
+              <td class="adm-td-num">
+                <div class="adm-prog">
+                  <div class="adm-bar<?= (int)$er['pct_completed'] >= 100 ? ' adm-bar--done' : '' ?>"><span style="width:<?= e($er['pct_completed']) ?>%"></span></div>
+                  <span class="adm-pct"><?= e($er['pct_completed']) ?>%</span>
+                </div>
+              </td>
+              <td class="adm-td-num">
+                <?php if ($er['has_certificate']): ?>
+                  <span class="adm-badge adm-badge--green"><?= icon('award') ?> Ada</span>
+                <?php else: ?>
+                  <span class="adm-pill adm-pill--grey">Tiada</span>
+                <?php endif; ?>
+              </td>
+            </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <?php
+        $extPages = max(1, (int)ceil($extTotal / 50));
+        if ($extPages > 1):
+          $epBase = 'admin.php?' . http_build_query(array_filter(['q' => $search, 'status' => $status, 'eq' => $extSearch, 'estatus' => $extStatus] + $filters, fn($v) => $v !== ''));
+      ?>
+      <div class="adm-pager">
+        <?php if ($extPage > 1): ?><a class="adm-btn adm-btn--outline adm-btn--sm" href="<?= e($epBase . '&ep=' . ($extPage - 1)) ?>"><?= icon('prev') ?> Sebelum</a><?php endif; ?>
+        <span class="adm-pager-label">Halaman <?= e($extPage) ?> / <?= e($extPages) ?></span>
+        <?php if ($extPage < $extPages): ?><a class="adm-btn adm-btn--outline adm-btn--sm" href="<?= e($epBase . '&ep=' . ($extPage + 1)) ?>">Seterusnya <?= icon('next') ?></a><?php endif; ?>
+      </div>
+      <?php endif; ?>
+    <?php endif; ?>
   </div>
   <?php endif; ?>
 
-  <!-- ═══ FILTER ═══ -->
+  <!-- â•â•â• FILTER â•â•â• -->
   <div class="adm-card">
     <form method="get" action="admin.php">
       <?php if ($search !== ''): ?><input type="hidden" name="q" value="<?= e($search) ?>"><?php endif; ?>
@@ -155,7 +214,7 @@ $course = $dash['course'];
     </form>
   </div>
 
-  <!-- ═══ QUIZ + QUESTIONS ═══ -->
+  <!-- â•â•â• QUIZ + QUESTIONS â•â•â• -->
   <div class="adm-grid2">
 
     <!-- Quiz performance -->
@@ -184,7 +243,7 @@ $course = $dash['course'];
             <td class="adm-td-num"><?= e($q['learners']) ?></td>
             <td class="adm-td-num"><?= e($q['passed_learners']) ?></td>
             <td class="adm-td-num"><?= e($q['attempts']) ?></td>
-            <td class="adm-td-num"><span class="<?= $rateClass ?>"><?= $rate !== null ? $rate . '%' : '—' ?></span></td>
+            <td class="adm-td-num"><span class="<?= $rateClass ?>"><?= $rate !== null ? $rate . '%' : 'â€”' ?></span></td>
           </tr>
           <?php endforeach; ?>
         </tbody>
@@ -216,7 +275,7 @@ $course = $dash['course'];
 
   </div>
 
-  <!-- ═══ LEARNER TABLE ═══ -->
+  <!-- â•â•â• LEARNER TABLE â•â•â• -->
   <div class="adm-card">
 
     <!-- Card header: title + search in one row -->
@@ -226,7 +285,7 @@ $course = $dash['course'];
         <?php foreach ($filters as $k => $v): if ($v === '') continue; ?>
           <input type="hidden" name="<?= e($k) ?>" value="<?= e($v) ?>">
         <?php endforeach; ?>
-        <input type="search" name="q" value="<?= e($search) ?>" maxlength="100" placeholder="Cari nama, e-mel atau pusat NADI…" class="adm-input adm-search-input">
+        <input type="search" name="q" value="<?= e($search) ?>" maxlength="100" placeholder="Cari nama, e-mel atau pusat NADIâ€¦" class="adm-input adm-search-input">
         <select name="status" class="adm-select">
           <option value=""<?= $status === '' ? ' selected' : '' ?>>Semua peserta</option>
           <option value="sijil"<?= $status === 'sijil' ? ' selected' : '' ?>>Ada sijil</option>
@@ -262,11 +321,11 @@ $course = $dash['course'];
             <tr>
               <td>
                 <span class="adm-name"><?= e($r['name']) ?></span>
-                <span class="adm-meta"><?= e(implode(' · ', array_filter([(string)($l['gender'] ?? ''), 'Umur ' . $l['age']], 'strlen'))) ?></span>
+                <span class="adm-meta"><?= e(implode(' Â· ', array_filter([(string)($l['gender'] ?? ''), 'Umur ' . $l['age']], 'strlen'))) ?></span>
               </td>
               <td><a href="mailto:<?= e($l['email']) ?>" class="adm-link"><?= e($l['email']) ?></a></td>
               <td>
-                <?= e($l['nadi_centre'] ?? '—') ?>
+                <?= e($l['nadi_centre'] ?? 'â€”') ?>
                 <span class="adm-meta"><?= e($l['nadi_state'] ?? '') ?></span>
               </td>
               <td><?= e($l['occupation']) ?></td>

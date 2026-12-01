@@ -11,26 +11,52 @@ if (!admin_signed_in()) { redirect('admin.php'); }
  */
 function fetch_csv_rows(string $url): array
 {
-    $ttl = 300; // 5 minutes
+    $ttl = 300;
     $cached = $_SESSION['csv_cache'][$url] ?? null;
     if (is_array($cached) && isset($cached['ts']) && (time() - (int)$cached['ts']) < $ttl) {
         return $cached['data'];
     }
 
-    $context = stream_context_create([
-        'http' => [
-            'timeout'          => 10,
-            'follow_location'  => 1,
-            'max_redirects'    => 5,
-        ],
-    ]);
-    $raw = @file_get_contents($url, false, $context);
-    if ($raw === false || $raw === '') {
+    $raw = false;
+
+    // Try curl first (more reliable on shared hosting)
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS      => 5,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_USERAGENT      => 'Mozilla/5.0 NADI-LMS/1.0',
+        ]);
+        $raw = curl_exec($ch);
+        if (curl_errno($ch) || $raw === false) {
+            $raw = false;
+        }
+        curl_close($ch);
+    }
+
+    // Fallback to file_get_contents
+    if ($raw === false) {
+        $context = stream_context_create([
+            'http' => [
+                'timeout'         => 15,
+                'follow_location' => 1,
+                'max_redirects'   => 5,
+                'user_agent'      => 'Mozilla/5.0 NADI-LMS/1.0',
+            ],
+            'ssl' => ['verify_peer' => true],
+        ]);
+        $raw = @file_get_contents($url, false, $context);
+    }
+
+    if ($raw === false || trim($raw) === '') {
         return [];
     }
 
     $rows = [];
-    foreach (explode("\n", str_replace("\r\n", "\n", str_replace("\r", "\n", $raw))) as $line) {
+    foreach (explode("\n", str_replace(["\r\n", "\r"], "\n", $raw)) as $line) {
         if (trim($line) !== '') {
             $rows[] = str_getcsv($line);
         }
