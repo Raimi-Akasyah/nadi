@@ -39,25 +39,37 @@ if (!admin_signed_in()) {
 $search = mb_substr(normalize_name(is_string($_GET['q'] ?? null) ? $_GET['q'] : ''), 0, 100);
 $status = in_array($_GET['status'] ?? '', ['sijil', 'belum'], true) ? $_GET['status'] : '';
 
+// Filters
+$negeri   = trim(is_string($_GET['negeri'] ?? null) ? $_GET['negeri'] : '');
+$nadi     = trim(is_string($_GET['nadi'] ?? null) ? $_GET['nadi'] : '');
+$dateFrom = (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_GET['date_from'] ?? '')) ? (string)$_GET['date_from'] : '');
+$dateTo   = (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_GET['date_to'] ?? '')) ? (string)$_GET['date_to'] : '');
+
+$filters = ['negeri' => $negeri, 'nadi' => $nadi, 'date_from' => $dateFrom, 'date_to' => $dateTo];
+
 if (($_GET['export'] ?? '') === 'csv') {
-    admin_export_csv($search, $status);
+    admin_export_csv($search, $status, $filters);
     exit;
 }
 
 $courseKey = Course::load()->key();
-$total = admin_learners_count($courseKey, $search, $status);
+$total = admin_learners_count($courseKey, $search, $status, $filters);
 $pages = max(1, (int)ceil($total / ADMIN_PAGE_SIZE));
 $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 1;
 $page = min($page, $pages);
 
+$filterOptions = admin_filter_options();
+
 render('admin', [
-    'title'     => 'Panel Admin',
-    'bodyClass' => 'admin-page',
-    'dash'      => admin_dashboard(),
-    'rows'      => admin_learner_summaries(admin_learners_find($courseKey, $search, $status, ADMIN_PAGE_SIZE, ($page - 1) * ADMIN_PAGE_SIZE)),
-    'total'     => $total,
-    'page'      => $page,
-    'pages'     => $pages,
-    'search'    => $search,
-    'status'    => $status,
+    'title'         => 'Panel Admin',
+    'bodyClass'     => 'admin-page',
+    'dash'          => admin_dashboard($filters),
+    'rows'          => admin_learner_summaries(admin_learners_find($courseKey, $search, $status, ADMIN_PAGE_SIZE, ($page - 1) * ADMIN_PAGE_SIZE, $filters)),
+    'total'         => $total,
+    'page'          => $page,
+    'pages'         => $pages,
+    'search'        => $search,
+    'status'        => $status,
+    'filters'       => $filters,
+    'filterOptions' => $filterOptions,
 ]);

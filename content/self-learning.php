@@ -1,4 +1,5 @@
 <?php
+// Self-Learning track removed per manager request. This file is kept for DB compatibility but is not loaded.
 /**
  * Self-Learning track: one module with a video instead of slides. Flow: watch the video to the end -> Kuiz
  * Self-Learning -> certificate.

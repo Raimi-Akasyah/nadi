@@ -10,10 +10,9 @@ final class Course
     /** quiz_key of attempts from the old single final quiz (Kuiz Akhir, all 10 questions). */
     public const LEGACY_QUIZ_KEY = 'kuiz-akhir';
 
-    /** Track name => content file. The first one is the default (pages without a track). */
+    /** Track name => content file. Only E-Learning; Self-Learning removed per manager request. */
     public const TRACKS = [
-        'e-learning'    => 'course.php',
-        'self-learning' => 'self-learning.php',
+        'e-learning' => 'course.php',
     ];
     public const DEFAULT_TRACK = 'e-learning';
 
@@ -47,10 +46,20 @@ final class Course
         return is_string($track) && isset(self::TRACKS[$track]);
     }
 
-    /** @return self[] every track, in TRACKS order */
+    /** @return self[] every track (only E-Learning now) */
     public static function all(): array
     {
-        return array_map([self::class, 'load'], array_keys(self::TRACKS));
+        return [self::load()];
+    }
+
+    public function introVideo(): array
+    {
+        return is_array($this->data['intro_video'] ?? null) ? $this->data['intro_video'] : ['youtube' => '', 'title' => ''];
+    }
+
+    public function bonusSectionKey(): string
+    {
+        return (string)($this->data['bonus_section_key'] ?? '');
     }
 
     /** The track that has a lesson with this key, or null. Lesson keys are unique across tracks. */

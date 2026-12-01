@@ -22,10 +22,14 @@
  * of its section are done. Sections after the last quiz open when every quiz is passed.
  */
 return [
-    'key'         => 'ai-essentials',
-    'title'       => 'Malaysia AWS AI Essentials',
-    'track'       => 'e-learning',
-    'track_title' => 'E-Learning',
+    'key'               => 'ai-essentials',
+    'title'             => 'Malaysia AWS AI Essentials',
+    'track'             => 'e-learning',
+    'track_title'       => 'E-Learning',
+    // Intro video shown after registration, before the course starts. Replace the placeholder YouTube ID with the real one.
+    'intro_video'       => ['youtube' => 'dQw4w9WgXcQ', 'title' => 'Video Pengenalan Program'],
+    // The '+1' bonus section shown separately on the landing page and sidebar.
+    'bonus_section_key' => 'penutup',
     'sections'    => [
         [
             'key'     => 'pengenalan',

@@ -84,7 +84,7 @@
         ] },
         { key: 'kuiz-modul-5', title: 'Kuiz Modul 5', type: 'quiz', quiz: 'modul-5' }
       ] },
-      { key: 'penutup', title: 'Penutup', lessons: [
+      { key: 'penutup', title: 'Penutup', bonus: true, lessons: [
         { key: 'penutup', title: 'Penutup', type: 'presentation', slides: [
           { title: 'Terima Kasih', image: 'assets/slides/page-45.webp' }
         ] }
@@ -92,28 +92,10 @@
     ]
   };
 
-  // Self-Learning track (video, then one quiz). Same key and title: one completion and one certificate.
-  // The videos are PLACEHOLDERS (Blender Foundation open movies, CC BY), as in content/self-learning.php.
-  var SELF = {
-    key: 'ai-essentials',
-    title: 'Malaysia AWS AI Essentials',
-    track: 'self-learning',
-    trackTitle: 'Self-Learning',
-    sections: [
-      { key: 'pengenalan', title: 'Pengenalan', lessons: [
-        { key: 'self-pengenalan', title: 'Video Pengenalan (Contoh)', type: 'video', youtube: 'Z4C82eyhwgU', duration: 146 }
-      ] },
-      { key: 'modul-1', title: 'Modul 1: Video Kursus', lessons: [
-        { key: 'self-video', title: 'Video Kursus (Contoh)', type: 'video', youtube: 'aqz-KE-bpKQ', duration: 635 },
-        { key: 'kuiz-self-learning', title: 'Kuiz Self-Learning', type: 'quiz', quiz: 'self-learning' }
-      ] },
-      { key: 'penutup', title: 'Penutup', lessons: [
-        { key: 'self-penutup', title: 'Video Penutup (Contoh)', type: 'video', youtube: 'SkVqJ1SGeL0', duration: 150 }
-      ] }
-    ]
-  };
-
-  // In this draft the answers are in the browser. The real portal grades on the server.
+  var INTRO_VIDEO_YOUTUBE = 'dQw4w9WgXcQ';
+  // ---- Tracks and course helpers (src/Course.php) ----
+  // Only E-Learning now; Self-Learning removed per manager request.
+  function makeTrack(c) {
   var QUIZ = {
     passMark: 75,
     quizzes: {
@@ -189,7 +171,7 @@
   var MONTHS = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
 
   // ---- Tracks and course helpers (src/Course.php) ----
-  // A track is one of COURSE (E-Learning) or SELF (Self-Learning) with its lessons in order.
+  // Only E-Learning now; Self-Learning removed per manager request.
   function makeTrack(c) {
     var lessons = [];
     c.sections.forEach(function (s) {
@@ -199,7 +181,7 @@
     return { key: c.track, title: c.trackTitle, sections: c.sections, lessons: lessons,
       quizLessons: quizLessons, lastQuiz: quizLessons[quizLessons.length - 1] };
   }
-  var TRACKS = [makeTrack(COURSE), makeTrack(SELF)];
+  var TRACKS = [makeTrack(COURSE)];
   function trackByKey(key) {
     for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].key === key) return TRACKS[i];
     return null;
@@ -556,80 +538,43 @@
   // Same markup as views/landing.php. The draft has no "Sambung Semula" form: its card explains why.
   var STEPS = [
     ['user', 'Daftar', 'Isi maklumat asas anda. Tiada akaun atau kata laluan.'],
-    ['book', 'Pilih & belajar', 'Pilih E-Learning (slaid) atau Self-Learning (video), di telefon atau komputer.'],
+    ['book', 'Belajar dengan slaid', 'Ikuti slaid setiap modul mengikut kadar anda, di telefon atau komputer.'],
     ['clipboard', 'Kuiz', 'Lulus kuiz dengan markah sekurang-kurangnya ' + QUIZ.passMark + '%. Cubaan tanpa had.'],
     ['award', 'Sijil', 'Muat turun sijil penyelesaian (PDF) dengan nama anda.']
   ];
-  // Track descriptions (track_info() in views/tracks.php).
+  // "Kandungan Kursus" for E-Learning only, with 5+1 Bonus labelling.
+  function contentSection() {
+    var T = TRACKS[0];
+    var moduleCount = COURSE.sections.filter(function (s) { return s.key.indexOf('modul') === 0; }).length;
+    var bonusSeparator = false;
+    var cards = T.sections.map(function (s) {
+      var isModule = s.key.indexOf('modul-') === 0;
+      var isIntro = s.key === 'pengenalan';
+      var isBonus = !!s.bonus;
+      var prefix = '';
+      if (isBonus && !bonusSeparator) {
+        bonusSeparator = true;
+        prefix = '</ol><p class="bonus-separator"><span>+ 1 Bonus</span></p><ol class="module-grid module-grid-bonus">';
+      }
+      var badge = isModule ? e(s.key.slice(6)) : (isIntro ? 'Mula' : (isBonus ? icon('gift') : icon('flag')));
+      return prefix + '<li class="module-card' + (isModule ? '' : (isIntro ? ' is-intro' : (isBonus ? ' is-bonus is-outro' : ' is-outro'))) + '">' +
+        '<span class="module-badge" aria-hidden="true">' + badge + '</span>' +
+        '<div class="module-body"><h4 class="module-title">' + e(s.title) + (isBonus ? ' <span class="bonus-badge">Bonus</span>' : '') + '</h4><ul class="chip-list">' +
+        s.lessons.map(function (l) {
+          return '<li class="chip' + (l.type === 'quiz' ? ' chip-quiz' : '') + '">' + icon(lessonIcon(l)) + e(lessonLabel(l)) + '</li>';
+        }).join('') + '</ul></div></li>';
+    }).join('');
+    return '<p class="track-summary">' + icon('slides') + '<strong>E-Learning</strong> &mdash; Belajar dengan slaid. Ikuti slaid setiap modul mengikut kadar anda. Setiap modul ada kuiz pendek, dan modul seterusnya dibuka selepas anda lulus.</p>' +
+      '<p class="module-count-label"><strong>' + moduleCount + ' Modul + 1 Bonus</strong></p>' +
+      '<ol class="module-grid">' + cards + '</ol>';
+  }
+  // Track description (track_info() in views/tracks.php). Only E-Learning now.
   function trackInfo(T) {
     var questions = T.quizLessons.reduce(function (n, q) { return n + quizOf(q).questions.length; }, 0);
-    if (T.key === 'self-learning') {
-      var videos = T.lessons.filter(function (l) { return l.type === 'video'; });
-      var seconds = videos.reduce(function (n, l) { return n + l.duration; }, 0);
-      return { icon: 'video', tagline: 'Belajar dengan video',
-        text: 'Tonton video kursus sampai habis, kemudian jawab satu kuiz yang merangkumi semua modul.',
-        facts: [videos.length + ' video (' + formatDuration(seconds) + ')', T.quizLessons.length + ' kuiz, ' + questions + ' soalan'],
-        cta: 'Self-Learning' };
-    }
     return { icon: 'slides', tagline: 'Belajar dengan slaid',
       text: 'Ikuti slaid setiap modul mengikut kadar anda. Setiap modul ada kuiz pendek, dan modul seterusnya dibuka selepas anda lulus.',
       facts: [T.quizLessons.length + ' modul', T.quizLessons.length + ' kuiz, ' + questions + ' soalan'],
       cta: 'E-Learning' };
-  }
-  // "Kandungan Kursus" with E-Learning / Self-Learning tabs (views/landing.php, public/assets/js/tabs.js).
-  function contentTabs() {
-    var tabs = TRACKS.map(function (T, i) {
-      var info = trackInfo(T);
-      return '<button type="button" class="track-tab" role="tab" id="tab-' + T.key + '" aria-controls="panel-' + T.key + '"' +
-        ' aria-selected="' + (i === 0 ? 'true' : 'false') + '"' + (i === 0 ? '' : ' tabindex="-1"') + '>' +
-        '<span class="track-tab-icon" aria-hidden="true">' + icon(info.icon) + '</span>' +
-        '<span class="track-tab-text"><span class="track-tab-title">' + e(T.title) + '</span>' +
-        '<span class="track-tab-sub">' + e(info.tagline) + '</span></span></button>';
-    }).join('');
-    var panels = TRACKS.map(function (T) {
-      var info = trackInfo(T);
-      var cards = T.sections.map(function (s) {
-        var isModule = s.key.indexOf('modul-') === 0;
-        var isIntro = s.key === 'pengenalan';
-        return '<li class="module-card' + (isModule ? '' : (isIntro ? ' is-intro' : ' is-outro')) + '">' +
-          '<span class="module-badge" aria-hidden="true">' + (isModule ? e(s.key.slice(6)) : (isIntro ? 'Mula' : icon('flag'))) + '</span>' +
-          '<div class="module-body"><h4 class="module-title">' + e(s.title) + '</h4><ul class="chip-list">' +
-          s.lessons.map(function (l) {
-            return '<li class="chip' + (l.type === 'quiz' ? ' chip-quiz' : '') + '">' + icon(lessonIcon(l)) + e(lessonLabel(l)) + '</li>';
-          }).join('') + '</ul></div></li>';
-      }).join('');
-      return '<div class="track-panel" role="tabpanel" id="panel-' + T.key + '" aria-labelledby="tab-' + T.key + '" tabindex="0">' +
-        '<div class="track-panel-head"><h3 class="track-panel-title">' + e(T.title) + ': ' + e(info.tagline) + '</h3>' +
-        '<p class="muted">' + e(info.text) + '</p></div><ol class="module-grid">' + cards + '</ol></div>';
-    }).join('');
-    return '<div class="track-tabs" role="tablist" aria-label="Cara belajar" data-tabs>' + tabs + '</div>' + panels;
-  }
-  function bindTabs() {
-    var tabs = app.querySelectorAll('[data-tabs] [role="tab"]');
-    function select(tab, focus) {
-      for (var i = 0; i < tabs.length; i++) {
-        var on = tabs[i] === tab;
-        tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
-        tabs[i].tabIndex = on ? 0 : -1;
-        document.getElementById(tabs[i].getAttribute('aria-controls')).hidden = !on;
-      }
-      if (focus) tab.focus();
-    }
-    for (var i = 0; i < tabs.length; i++) tabs[i].addEventListener('click', function (ev) { select(ev.currentTarget, false); });
-    var list = app.querySelector('[data-tabs]');
-    if (list) {
-      list.addEventListener('keydown', function (ev) {
-        var idx = Array.prototype.indexOf.call(tabs, document.activeElement);
-        if (idx === -1) return;
-        var next = null;
-        if (ev.key === 'ArrowRight') next = tabs[(idx + 1) % tabs.length];
-        else if (ev.key === 'ArrowLeft') next = tabs[(idx - 1 + tabs.length) % tabs.length];
-        else if (ev.key === 'Home') next = tabs[0];
-        else if (ev.key === 'End') next = tabs[tabs.length - 1];
-        if (next) { ev.preventDefault(); select(next, true); }
-      });
-    }
-    if (tabs.length) select(tabs[0], false);
   }
   function renderLanding() {
     var moduleCount = COURSE.sections.filter(function (s) { return s.key.indexOf('modul') === 0; }).length;
@@ -661,12 +606,10 @@
       '<h1>' + e(COURSE.title) + '</h1>' +
       '<span class="dots" aria-hidden="true"></span>' +
       '<p class="lead">Pelajari asas kecerdasan buatan (AI) secara percuma mengikut kadar anda sendiri. ' +
-      'Pilih E-Learning (slaid lima modul, lulus kuiz di hujung setiap modul) atau Self-Learning (tonton video, ' +
-      'kemudian satu kuiz). Dapatkan markah sekurang-kurangnya ' + QUIZ.passMark +
+      'Ikuti slaid ' + moduleCount + ' modul, lulus kuiz di hujung setiap modul. Dapatkan markah sekurang-kurangnya ' + QUIZ.passMark +
       '% untuk muat turun sijil penyelesaian anda.</p>' + actions +
       '<ul class="stat-strip">' +
-      '<li><span class="stat-num">' + TRACKS.length + '</span> <span class="stat-label">cara belajar</span></li>' +
-      '<li><span class="stat-num">' + moduleCount + '</span> <span class="stat-label">modul</span></li>' +
+      '<li><span class="stat-num">' + moduleCount + ' + 1</span> <span class="stat-label">modul</span></li>' +
       '<li><span class="stat-num">' + QUIZ.passMark + '%</span> <span class="stat-label">markah lulus</span></li>' +
       '<li><span class="stat-num stat-icon">' + icon('award') + '</span> <span class="stat-label">sijil percuma</span></li>' +
       '</ul></div>' +
@@ -680,45 +623,16 @@
       resumeCard +
       '<section class="section modules-section" aria-labelledby="kandungan-heading"><div class="container">' +
       '<div class="section-head"><h2 id="kandungan-heading">Kandungan Kursus</h2><span class="dots" aria-hidden="true"></span></div>' +
-      contentTabs() + '</div></section></main>' + siteFooter());
+      contentSection() + '</div></section></main>' + siteFooter());
     var reset = document.getElementById('reset-btn');
     if (reset) reset.addEventListener('click', signOut);
-    bindTabs();
     justSignedOut = false;
   }
 
-  // ---- Pilih Cara Belajar (views/pilih.php) ----
+  // ---- Pilih Cara Belajar (now direct to course, no track selection) ----
   function renderChoose() {
-    var cards = TRACKS.map(function (T) {
-      var info = trackInfo(T);
-      var pct = percentDone(T, doneSet(passedSet(T)));
-      return '<li class="track-card track-' + T.key + '" data-track="' + T.key + '">' +
-        '<div class="track-head"><span class="track-icon" aria-hidden="true">' + icon(info.icon) + '</span>' +
-        '<div><p class="track-tagline">' + e(info.tagline) + '</p><h2 class="track-title">' + e(T.title) + '</h2></div></div>' +
-        '<p class="track-text">' + e(info.text) + '</p><ul class="chip-list">' +
-        info.facts.map(function (f) { return '<li class="chip">' + e(f) + '</li>'; }).join('') + '</ul>' +
-        '<div class="progress' + (pct >= 100 ? ' is-complete' : '') + '"><div class="progress-text">' + pct + '% selesai</div>' +
-        '<div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"' +
-        ' aria-label="Kemajuan ' + e(T.title) + '"><span style="width: ' + pct + '%"></span></div></div>' +
-        '<a class="btn btn-primary btn-lg btn-block track-cta" href="#/kursus?track=' + T.key + '">' +
-        (pct > 0 ? 'Teruskan' : 'Mula') + ' ' + e(info.cta) + ' ' + icon('arrow') + '</a></li>';
-    }).join('');
-    setPage('Pilih Cara Belajar', siteHeader() +
-      '<main class="choose-page"><section class="choose-hero">' +
-      '<img class="blob blob-tr" src="assets/img/blob-orange.svg" alt="" aria-hidden="true" width="487" height="354">' +
-      '<div class="container choose-hero-inner"><div class="choose-copy"><p class="eyebrow">Langkah seterusnya</p>' +
-      '<h1>Pilih cara belajar anda</h1><p class="lead">Hai ' + e(fullName()) + '! Kedua-dua cara menggunakan ' +
-      'soalan kuiz yang sama dan memberi sijil yang sama. Selesaikan salah satu untuk mendapatkan sijil anda.</p></div>' +
-      '<img class="choose-mascot" src="assets/img/mascot-wave-320.webp" alt="" width="320" height="294"></div></section>' +
-      '<div class="container choose-body">' +
-      (state.completion ? '<div class="alert alert-success">Kursus ini telah selesai. <a href="#/sijil">Lihat sijil anda</a>. ' +
-        'Anda masih boleh membuka kedua-dua cara belajar.</div>' : '') +
-      '<ul class="track-grid">' + cards + '</ul>' +
-      '<div class="choose-foot"><p class="muted small">' + icon('info') + 'Anda boleh menukar cara belajar bila-bila masa. ' +
-      'Kemajuan setiap cara disimpan.</p>' +
-      '<button type="button" class="btn btn-outline" id="signout-btn">Selesai / Keluar</button></div>' +
-      '</div></main>' + siteFooter());
-    document.getElementById('signout-btn').addEventListener('click', signOut);
+    if (!state.learner) return go('#/daftar');
+    go('#/kursus');
   }
 
   // ---- Registration ----
@@ -951,17 +865,14 @@
     }
     var percent = percentDone(T, done);
 
-    var trackSwitch = '<nav class="track-switch" aria-label="Cara belajar">' + TRACKS.map(function (t) {
-      var on = t.key === T.key;
-      return '<a class="track-switch-btn' + (on ? ' is-active' : '') + '" href="#/kursus?track=' + t.key + '"' +
-        (on ? ' aria-current="true"' : '') + '>' + icon(t.key === 'self-learning' ? 'video' : 'slides') + e(t.title) + '</a>';
-    }).join('') + '</nav>';
+    var trackSwitch = '';
 
     var sidebar = T.sections.map(function (s) {
       var sLessons = sectionLessons(T, s.key);
       var sDone = sLessons.filter(function (l) { return done[l.key]; }).length;
       var sLocked = sLessons.length > 0 && lockReason(T, sLessons[0], done, passed) !== null;
       var sComplete = sLessons.length > 0 && sDone === sLessons.length;
+      var bonusBadge = s.bonus ? ' <span class="bonus-badge bonus-badge-sm">Bonus</span>' : '';
       var rows = sLessons.map(function (l) {
         var isDone = !!done[l.key];
         var isCurrent = l.key === lesson.key;
@@ -981,7 +892,8 @@
       return '<details class="sidebar-section' + (sComplete ? ' is-complete' : '') + (sLocked ? ' is-section-locked' : '') +
         '" data-section="' + e(s.key) + '"' + (s.key === lesson.sectionKey ? ' open' : '') + '>' +
         '<summary><span class="section-title">' + e(s.title) +
-        (sLocked ? '<span class="section-lock" aria-hidden="true">' + icon('lock') + '</span><span class="sr-only">(dikunci)</span>' : '') + '</span>' +
+        (sLocked ? '<span class="section-lock" aria-hidden="true">' + icon('lock') + '</span><span class="sr-only">(dikunci)</span>' : '') +
+        bonusBadge + '</span>' +
         '<span class="section-count">' + sDone + '/' + s.lessons.length + '</span>' +
         '<span class="section-chevron" aria-hidden="true"></span></summary>' +
         '<ul class="lesson-list">' + rows + '</ul></details>';
@@ -1003,7 +915,7 @@
       '<span class="topbar-user">' + e(fullName()) + '</span>' +
       '<button type="button" class="btn btn-outline btn-sm" id="topbar-signout-btn">Selesai / Keluar</button></div></header>' +
       '<div class="course-layout"><aside class="sidebar" id="course-sidebar" aria-label="Kandungan kursus">' +
-      '<h2 class="sidebar-title">' + e(COURSE.title) + '</h2>' + trackSwitch +
+      '<h2 class="sidebar-title">' + e(COURSE.title) + '</h2>' +
       '<div class="progress' + (percent >= 100 ? ' is-complete' : '') + '"><div class="progress-text">' + percent + '% selesai</div>' +
       '<div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percent + '">' +
       '<span style="width: ' + percent + '%"></span></div></div>' +

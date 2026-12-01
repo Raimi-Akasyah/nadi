@@ -1,10 +1,8 @@
 <?php
 /** @var Course $course */
-/** @var Course[] $tracks */
 /** @var array|null $learner */
 /** @var bool $signedOut */
 require_once __DIR__ . '/icons.php';
-require_once __DIR__ . '/tracks.php';
 
 $moduleCount = 0;
 foreach ($course->sections() as $section) {
@@ -12,10 +10,11 @@ foreach ($course->sections() as $section) {
         $moduleCount++;
     }
 }
+$bonusKey = $course->bonusSectionKey();
 $initials = $learner !== null ? name_initials(learner_name($learner)) : '';
 $steps = [
     ['user', 'Daftar', 'Isi maklumat asas anda. Tiada akaun atau kata laluan.'],
-    ['book', 'Pilih & belajar', 'Pilih E-Learning (slaid) atau Self-Learning (video), di telefon atau komputer.'],
+    ['book', 'Belajar dengan slaid', 'Ikuti slaid setiap modul mengikut kadar anda, di telefon atau komputer.'],
     ['clipboard', 'Kuiz', 'Lulus kuiz dengan markah sekurang-kurangnya ' . $course->passMark() . '%. Cubaan tanpa had.'],
     ['award', 'Sijil', 'Muat turun sijil penyelesaian (PDF) dengan nama anda.'],
 ];
@@ -30,8 +29,7 @@ $steps = [
                 <h1><?= e($course->title()) ?></h1>
                 <span class="dots" aria-hidden="true"></span>
                 <p class="lead">Pelajari asas kecerdasan buatan (AI) secara percuma mengikut kadar anda sendiri.
-                    Pilih E-Learning (slaid lima modul, lulus kuiz di hujung setiap modul) atau Self-Learning (tonton video,
-                    kemudian satu kuiz). Dapatkan markah sekurang-kurangnya <?= e($course->passMark()) ?>% untuk muat turun
+                    Ikuti slaid <?= e($moduleCount) ?> modul, lulus kuiz di hujung setiap modul. Dapatkan markah sekurang-kurangnya <?= e($course->passMark()) ?>% untuk muat turun
                     sijil penyelesaian anda.</p>
                 <?php if ($learner !== null): ?>
                     <div class="greeting-card">
@@ -56,8 +54,7 @@ $steps = [
                         Sudah mendaftar? <a class="hero-link" href="#sambung-semula">Sambung Semula</a> dengan nama penuh atau e-mel anda.</p>
                 <?php endif; ?>
                 <ul class="stat-strip">
-                    <li><span class="stat-num"><?= e(count($tracks)) ?></span> <span class="stat-label">cara belajar</span></li>
-                    <li><span class="stat-num"><?= e($moduleCount) ?></span> <span class="stat-label">modul</span></li>
+                    <li><span class="stat-num"><?= e($moduleCount) ?> + 1</span> <span class="stat-label">modul</span></li>
                     <li><span class="stat-num"><?= e($course->passMark()) ?>%</span> <span class="stat-label">markah lulus</span></li>
                     <li><span class="stat-num stat-icon"><?= icon('award') ?></span> <span class="stat-label">sijil percuma</span></li>
                 </ul>
@@ -117,55 +114,49 @@ $steps = [
                 <h2 id="kandungan-heading">Kandungan Kursus</h2>
                 <span class="dots" aria-hidden="true"></span>
             </div>
-            <?php // Tabs (assets/js/tabs.js). Without JavaScript the buttons stay hidden and both panels show. ?>
-            <div class="track-tabs" role="tablist" aria-label="Cara belajar" data-tabs>
-                <?php foreach ($tracks as $i => $t):
-                    $info = track_info($t);
+            <p class="track-summary"><?= icon('slides') ?><strong>E-Learning</strong> &mdash; Belajar dengan slaid. Ikuti slaid setiap modul mengikut kadar anda. Setiap modul ada kuiz pendek, dan modul seterusnya dibuka selepas anda lulus.</p>
+            <p class="module-count-label"><strong><?= e($moduleCount) ?> Modul + 1 Bonus</strong></p>
+            <ol class="module-grid">
+                <?php
+                $mainModuleIndex = 0;
+                $bonusSeparatorShown = false;
+                foreach ($course->sections() as $section):
+                    $isModule = strncmp($section['key'], 'modul-', 6) === 0;
+                    $isIntro = $section['key'] === 'pengenalan';
+                    $isBonus = $bonusKey !== '' && $section['key'] === $bonusKey;
+                    if ($isModule) {
+                        $mainModuleIndex++;
+                    }
+                    if ($isBonus && !$bonusSeparatorShown):
+                        $bonusSeparatorShown = true;
                 ?>
-                    <button type="button" class="track-tab" role="tab" id="tab-<?= e($t->track()) ?>"
-                            aria-controls="panel-<?= e($t->track()) ?>" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>"<?= $i === 0 ? '' : ' tabindex="-1"' ?>>
-                        <span class="track-tab-icon" aria-hidden="true"><?= icon($info['icon']) ?></span>
-                        <span class="track-tab-text"><span class="track-tab-title"><?= e($t->trackTitle()) ?></span>
-                            <span class="track-tab-sub"><?= e($info['tagline']) ?></span></span>
-                    </button>
-                <?php endforeach; ?>
-            </div>
-            <?php foreach ($tracks as $t):
-                $info = track_info($t);
-            ?>
-                <div class="track-panel" role="tabpanel" id="panel-<?= e($t->track()) ?>" aria-labelledby="tab-<?= e($t->track()) ?>" tabindex="0">
-                    <div class="track-panel-head">
-                        <h3 class="track-panel-title"><?= e($t->trackTitle()) ?>: <?= e($info['tagline']) ?></h3>
-                        <p class="muted"><?= e($info['text']) ?></p>
-                    </div>
-                    <ol class="module-grid">
-                        <?php foreach ($t->sections() as $section):
-                            $isModule = strncmp($section['key'], 'modul-', 6) === 0;
-                            $isIntro = $section['key'] === 'pengenalan';
-                        ?>
-                            <li class="module-card<?= $isModule ? '' : ($isIntro ? ' is-intro' : ' is-outro') ?>">
-                                <span class="module-badge" aria-hidden="true"><?php
-                                    if ($isModule) {
-                                        echo e(substr($section['key'], 6));
-                                    } elseif ($isIntro) {
-                                        echo 'Mula';
-                                    } else {
-                                        echo icon('flag');
-                                    }
-                                ?></span>
-                                <div class="module-body">
-                                    <h4 class="module-title"><?= e($section['title']) ?></h4>
-                                    <ul class="chip-list">
-                                        <?php foreach ($section['lessons'] as $lesson): ?>
-                                            <li class="chip<?= $lesson['type'] === 'quiz' ? ' chip-quiz' : '' ?>"><?= icon(Course::lessonIcon($lesson)) ?><?= e($t->lessonLabel($lesson)) ?></li>
-                                        <?php endforeach; ?>
-                                    </ul>
-                                </div>
-                            </li>
-                        <?php endforeach; ?>
                     </ol>
-                </div>
-            <?php endforeach; ?>
+                    <p class="bonus-separator"><span>+ 1 Bonus</span></p>
+                    <ol class="module-grid module-grid-bonus">
+                <?php endif; ?>
+                    <li class="module-card<?= $isModule ? '' : ($isIntro ? ' is-intro' : ($isBonus ? ' is-bonus is-outro' : ' is-outro')) ?>">
+                        <span class="module-badge" aria-hidden="true"><?php
+                            if ($isModule) {
+                                echo e(substr($section['key'], 6));
+                            } elseif ($isIntro) {
+                                echo 'Mula';
+                            } elseif ($isBonus) {
+                                echo icon('gift');
+                            } else {
+                                echo icon('flag');
+                            }
+                        ?></span>
+                        <div class="module-body">
+                            <h4 class="module-title"><?= e($section['title']) ?><?php if ($isBonus): ?> <span class="bonus-badge">Bonus</span><?php endif; ?></h4>
+                            <ul class="chip-list">
+                                <?php foreach ($section['lessons'] as $lesson): ?>
+                                    <li class="chip<?= $lesson['type'] === 'quiz' ? ' chip-quiz' : '' ?>"><?= icon(Course::lessonIcon($lesson)) ?><?= e($course->lessonLabel($lesson)) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
         </div>
     </section>
 </main>

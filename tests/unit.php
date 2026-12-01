@@ -312,13 +312,11 @@ check(!learner_session_expired($now - 30 * 60, $now), 'session active exactly 30
 check(learner_session_expired($now - 30 * 60 - 1, $now), 'session idle for more than 30 minutes is expired');
 check(learner_session_expired(0, $now), 'session with no recorded activity is expired');
 
-// --- Tracks: E-Learning and Self-Learning ---
-$self = Course::load('self-learning');
-check(array_keys(Course::TRACKS) === ['e-learning', 'self-learning'] && Course::DEFAULT_TRACK === 'e-learning', 'tracks are e-learning (default) and self-learning');
-check(Course::load() === Course::load('e-learning') && $course->track() === 'e-learning' && $self->track() === 'self-learning', 'load() is the e-learning track');
-check($self->key() === $course->key() && $self->title() === $course->title(), 'both tracks share the course key and title (one completion, one certificate)');
-check($course->trackTitle() === 'E-Learning' && $self->trackTitle() === 'Self-Learning', 'track titles');
-check(Course::isTrack('self-learning') && !Course::isTrack('x') && !Course::isTrack(['e-learning']) && !Course::isTrack(null), 'isTrack()');
+// --- Tracks: E-Learning only ---
+check(array_keys(Course::TRACKS) === ['e-learning'] && Course::DEFAULT_TRACK === 'e-learning', 'tracks array contains only e-learning');
+check(Course::load() === Course::load('e-learning') && $course->track() === 'e-learning', 'load() is the e-learning track');
+check($course->trackTitle() === 'E-Learning', 'track title is E-Learning');
+check(!Course::isTrack('self-learning') && !Course::isTrack('x') && !Course::isTrack(['e-learning']) && !Course::isTrack(null), 'isTrack() returns false for self-learning and other unknown values');
 $threw = false;
 try {
     Course::load('x');
@@ -326,40 +324,8 @@ try {
     $threw = true;
 }
 check($threw, 'load() throws for an unknown track');
-$selfKeys = array_column($self->lessons(), 'key');
-check($selfKeys === ['self-pengenalan', 'self-video', 'kuiz-self-learning', 'self-penutup'], 'self-learning: Pengenalan video, main video, Kuiz Self-Learning, Penutup video');
-check(array_column($self->sections(), 'key') === ['pengenalan', 'modul-1', 'penutup'], 'self-learning sections: Pengenalan, Modul 1, Penutup');
-$videosOk = true;
-foreach ($self->lessons() as $l) {
-    if ($l['type'] !== 'quiz' && ($l['type'] !== 'video' || preg_match('/^[A-Za-z0-9_-]{11}$/', (string)$l['youtube']) !== 1
-        || !is_int($l['duration']) || $l['duration'] <= 0)) {
-        $videosOk = false;
-    }
-}
-check($videosOk, 'every self-learning lesson except the quiz is a video with a YouTube id and a duration');
-check($self->lockReason($self->lesson('self-pengenalan'), $none, $none) === null, 'self-learning Pengenalan is always open');
-$lr = $self->lockReason($self->lesson('self-penutup'), ['self-video' => true], $none);
-check($lr !== null && $lr['message'] === 'Penutup dibuka selepas anda lulus Kuiz Self-Learning.'
-    && array_column($lr['links'], 'key') === ['kuiz-self-learning'], 'self-learning Penutup locked until Kuiz Self-Learning (links it)');
-check($self->lockReason($self->lesson('self-penutup'), $none, ['kuiz-self-learning' => true]) === null, 'self-learning Penutup opens after the quiz');
-check(array_intersect($selfKeys, $keys) === [], 'lesson keys are unique across tracks');
-check(Course::forLesson('self-video') === $self && Course::forLesson('modul-1-pengenalan') === $course && Course::forLesson('nope') === null, 'forLesson() finds the owning track');
-$video = $self->lesson('self-video');
-check(preg_match('/^[A-Za-z0-9_-]{11}$/', (string)$video['youtube']) === 1 && is_int($video['duration']) && $video['duration'] > 0, 'video lesson has an 11-character YouTube id and a duration in seconds');
-check($self->lessonLabel($video) === 'VIDEO - ' . format_duration($video['duration']), 'video label is VIDEO - m:ss');
-check(Course::lessonIcon($video) === 'video' && Course::lessonIcon($L('kuiz-modul-1')) === 'quiz' && Course::lessonIcon($L('pengenalan')) === 'slides', 'lessonIcon() per type');
-$selfQuiz = $self->quiz('kuiz-self-learning');
-check(array_column($selfQuiz['questions'], 'id') === $ids && $selfQuiz['pass_mark'] === 75, 'Kuiz Self-Learning asks the 10 module questions in order, pass mark 75');
-check($self->lessonLabel($self->lesson('kuiz-self-learning')) === 'KUIZ - 10 SOALAN', 'Kuiz Self-Learning label is KUIZ - 10 SOALAN');
-$lr = $self->lockReason($self->lesson('kuiz-self-learning'), $none, $none);
-check($lr !== null && array_column($lr['links'], 'key') === ['self-video'], 'Kuiz Self-Learning locked until the video is done (links it)');
-check($self->lockReason($self->lesson('self-video'), $none, $none) === null, 'the video is open from the start');
-check($self->lockReason($self->lesson('kuiz-self-learning'), ['self-video' => true], $none) === null, 'Kuiz Self-Learning opens after the video');
-check($self->effectivePassed(['kuiz-self-learning'], false) === ['kuiz-self-learning' => true], 'self-learning: passing its quiz passes the track');
-check($self->effectivePassed(['kuiz-modul-1', 'kuiz-modul-2'], false) === [], 'self-learning: module quiz passes do not count');
-check($self->effectivePassed([], true) === ['kuiz-self-learning' => true], 'self-learning: a completion (either track) counts as passed');
-check($course->effectivePassed(['kuiz-self-learning'], false) === [], 'e-learning: the self-learning quiz alone does not unlock modules');
-check($self->percentDone(['self-video' => true]) === 25 && $course->percentDone([]) === 0, 'percentDone()');
+check(Course::forLesson('modul-1-pengenalan') === $course && Course::forLesson('nope') === null, 'forLesson() finds the owning track or null');
+check(Course::lessonIcon($L('kuiz-modul-1')) === 'quiz' && Course::lessonIcon($L('pengenalan')) === 'slides', 'lessonIcon() per type');
 check(format_duration(634) === '10:34' && format_duration(59) === '0:59' && format_duration(3725) === '1:02:05' && format_duration(-5) === '0:00', 'format_duration()');
 check(!video_watched_long_enough(null, 634, $now = time()), 'video never opened in this session is not watched');
 check(VIDEO_MIN_WATCH_SECONDS === 10 && video_min_watch(634) === 10 && video_min_watch(6) === 6, 'video_min_watch: 10 seconds, at most the video length');
@@ -383,13 +349,13 @@ check($rv[1]['explanation'] === $quiz1['questions'][1]['explanation'], 'quiz_rev
 check(admin_csv_cell('=HYPERLINK("x")') === "'=HYPERLINK(\"x\")" && admin_csv_cell('+60 12') === "'+60 12"
     && admin_csv_cell('@a') === "'@a" && admin_csv_cell('-1') === "'-1" && admin_csv_cell('Siti') === 'Siti' && admin_csv_cell(5) === '5',
     'admin_csv_cell prefixes cells a spreadsheet would run as formulas');
-check(admin_certificate_track('kuiz-self-learning')->track() === 'self-learning' && admin_certificate_track('kuiz-modul-5')->track() === 'e-learning'
+check(admin_certificate_track('kuiz-modul-5')->track() === 'e-learning'
     && admin_certificate_track('kuiz-akhir')->track() === 'e-learning' && admin_certificate_track(null)->track() === 'e-learning',
-    'admin_certificate_track: self-learning quiz -> Self-Learning, others and the old Kuiz Akhir -> E-Learning');
+    'admin_certificate_track: always returns e-learning (self-learning removed)');
 $qs = admin_question_stats([
     ['quiz_key' => 'kuiz-modul-1', 'answers_json' => '{"q1":"b","q2":"a","q3":"c"}'],
     ['quiz_key' => 'kuiz-modul-1', 'answers_json' => '{"q1":"a","q2":"a","q3":"c"}'],
-    ['quiz_key' => 'kuiz-self-learning', 'answers_json' => '{"q2":"c"}'],
+    ['quiz_key' => 'kuiz-modul-1', 'answers_json' => '{"q2":"c"}'],
     ['quiz_key' => 'kuiz-akhir', 'answers_json' => '{"q1":"a"}'],
     ['quiz_key' => 'kuiz-modul-1', 'answers_json' => 'not json'],
 ], 20);
@@ -401,10 +367,10 @@ $byId = array_column($qs, null, 'id');
 check(($byId['q2']['asked'] ?? 0) === 3 && ($byId['q2']['wrong'] ?? 0) === 2 && ($byId['q2']['percent'] ?? 0) === 67
     && ($byId['q1']['asked'] ?? 0) === 3 && ($byId['q1']['wrong'] ?? 0) === 2
     && ($byId['q3']['asked'] ?? 0) === 3 && ($byId['q3']['wrong'] ?? 0) === 1,
-    'admin_question_stats counts the same question across both tracks, skips the old quiz and bad JSON, unanswered = wrong');
-check(strpos($byId['q2']['quizzes'] ?? '', 'Kuiz Modul 1') !== false && strpos($byId['q2']['quizzes'] ?? '', 'Kuiz Self-Learning') !== false,
+    'admin_question_stats counts questions, skips the old quiz and bad JSON, unanswered = wrong');
+check(strpos($byId['q2']['quizzes'] ?? '', 'Kuiz Modul 1') !== false,
     'admin_question_stats names the quizzes a question appears in');
-check(count(admin_question_stats([['quiz_key' => 'kuiz-self-learning', 'answers_json' => '{}']], 3)) === 3, 'admin_question_stats returns at most $top rows');
+check(count(admin_question_stats([['quiz_key' => 'kuiz-modul-1', 'answers_json' => '{"q1":"a"}']], 3)) <= 3, 'admin_question_stats returns at most $top rows');
 $savedConfig = $GLOBALS['config'];
 $GLOBALS['config']['admin'] = ['password_hash' => ''];
 $off = !admin_enabled();

@@ -58,15 +58,6 @@ $initials = name_initials(learner_name($learner));
 <div class="course-layout">
     <aside class="sidebar" id="course-sidebar" aria-label="Kandungan kursus">
         <h2 class="sidebar-title"><?= e($course->title()) ?></h2>
-        <nav class="track-switch" aria-label="Cara belajar">
-            <?php foreach ($tracks as $t):
-                $isTrack = $t->track() === $course->track();
-            ?>
-                <a class="track-switch-btn<?= $isTrack ? ' is-active' : '' ?>" href="course.php?<?= e(http_build_query(['track' => $t->track()])) ?>"<?= $isTrack ? ' aria-current="true"' : '' ?>>
-                    <?= icon($t->track() === 'self-learning' ? 'video' : 'slides') ?><?= e($t->trackTitle()) ?>
-                </a>
-            <?php endforeach; ?>
-        </nav>
         <div class="progress<?= $percent >= 100 ? ' is-complete' : '' ?>">
             <div class="progress-text"><?= e($percent) ?>% selesai</div>
             <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= e($percent) ?>">
@@ -94,7 +85,7 @@ $initials = name_initials(learner_name($learner));
             ?>
                 <details class="sidebar-section<?= $sectionComplete ? ' is-complete' : '' ?><?= $sectionLocked ? ' is-section-locked' : '' ?>" data-section="<?= e($section['key']) ?>"<?= $isCurrentSection ? ' open' : '' ?>>
                     <summary>
-                        <span class="section-title"><?= e($section['title']) ?><?php if ($sectionLocked): ?><span class="section-lock" aria-hidden="true"><?= icon('lock') ?></span><span class="sr-only">(dikunci)</span><?php endif; ?></span>
+                        <span class="section-title"><?= e($section['title']) ?><?php if ($sectionLocked): ?><span class="section-lock" aria-hidden="true"><?= icon('lock') ?></span><span class="sr-only">(dikunci)</span><?php endif; ?><?php if ($course->bonusSectionKey() !== '' && $section['key'] === $course->bonusSectionKey()): ?> <span class="bonus-badge bonus-badge-sm">Bonus</span><?php endif; ?></span>
                         <span class="section-count"><?= e($sectionDone) ?>/<?= e(count($sectionLessons)) ?></span>
                         <span class="section-chevron" aria-hidden="true"></span>
                     </summary>
