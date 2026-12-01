@@ -26,9 +26,15 @@ $done = array_flip(progress_keys($learnerId)) + $passed;
 if (!$hasLessonKey) {
     $lesson = null;
     foreach ($course->lessons() as $l) {
-        if (!isset($done[$l['key']])) {
+        if (!isset($done[$l['key']]) && $l['type'] !== 'video') {
             $lesson = $l;
             break;
+        }
+    }
+    // fallback: any undone lesson including video
+    if ($lesson === null) {
+        foreach ($course->lessons() as $l) {
+            if (!isset($done[$l['key']])) { $lesson = $l; break; }
         }
     }
     if ($lesson === null) {
