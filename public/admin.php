@@ -64,6 +64,7 @@ render('admin', [
     'title'         => 'Panel Admin',
     'bodyClass'     => 'admin-page',
     'dash'          => admin_dashboard($filters),
+    'ext'           => external_enrollment_stats(),
     'rows'          => admin_learner_summaries(admin_learners_find($courseKey, $search, $status, ADMIN_PAGE_SIZE, ($page - 1) * ADMIN_PAGE_SIZE, $filters)),
     'total'         => $total,
     'page'          => $page,

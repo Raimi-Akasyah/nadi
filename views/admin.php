@@ -1,6 +1,7 @@
 <?php
 /** @var array $dash admin_dashboard() */
 /** @var array $rows admin_learner_summaries() */
+/** @var array $ext  external_enrollment_stats() */
 /** @var int $total */
 /** @var int $page */
 /** @var int $pages */
@@ -74,6 +75,45 @@ $course = $dash['course'];
     </div>
   </div>
   <p class="adm-footnote"><?= icon('info') ?> "Mula" bermaksud peserta telah menyelesaikan sekurang-kurangnya satu pelajaran.</p>
+
+  <!-- ═══ EXTERNAL ENROLLMENT STATS ═══ -->
+  <?php if (!empty($ext)): ?>
+  <div class="adm-section-label">Platform Luar (Teachable)</div>
+  <div class="adm-stats">
+    <div class="adm-stat adm-stat--blue">
+      <div class="adm-stat-top">
+        <span class="adm-stat-label">Jumlah Enrolmen</span>
+        <span class="adm-stat-icon"><?= icon('user') ?></span>
+      </div>
+      <div class="adm-stat-num"><?= e($ext['total']) ?></div>
+      <div class="adm-stat-sub">dari CSV import</div>
+    </div>
+    <div class="adm-stat adm-stat--green">
+      <div class="adm-stat-top">
+        <span class="adm-stat-label">Sijil Dikeluarkan</span>
+        <span class="adm-stat-icon"><?= icon('award') ?></span>
+      </div>
+      <div class="adm-stat-num"><?= e($ext['certificates']) ?></div>
+      <div class="adm-stat-sub"><?= $ext['total'] > 0 ? round($ext['certificates'] * 100 / $ext['total']) . '% daripada enrolmen' : '—' ?></div>
+    </div>
+    <div class="adm-stat adm-stat--amber">
+      <div class="adm-stat-top">
+        <span class="adm-stat-label">Selesai Kursus</span>
+        <span class="adm-stat-icon"><?= icon('check') ?></span>
+      </div>
+      <div class="adm-stat-num"><?= e($ext['completed']) ?></div>
+      <div class="adm-stat-sub"><?= $ext['total'] > 0 ? round($ext['completed'] * 100 / $ext['total']) . '% daripada enrolmen' : '—' ?></div>
+    </div>
+    <div class="adm-stat" style="border-top-color:var(--muted)">
+      <div class="adm-stat-top">
+        <span class="adm-stat-label">Belum Selesai</span>
+        <span class="adm-stat-icon"><?= icon('refresh') ?></span>
+      </div>
+      <div class="adm-stat-num"><?= e($ext['in_progress']) ?></div>
+      <div class="adm-stat-sub"><?= $ext['total'] > 0 ? round($ext['in_progress'] * 100 / $ext['total']) . '% daripada enrolmen' : '—' ?></div>
+    </div>
+  </div>
+  <?php endif; ?>
 
   <!-- ═══ FILTER ═══ -->
   <div class="adm-card">

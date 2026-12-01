@@ -498,3 +498,26 @@ function completion_find_by_code(string $code): ?array
     $row = $stmt->fetch();
     return $row === false ? null : $row;
 }
+
+/** Stats from external_enrollments table (imported from platform CSV). Returns empty array if table does not exist. */
+function external_enrollment_stats(): array
+{
+    try {
+        $pdo = db();
+        $row = $pdo->query(
+            'SELECT COUNT(*) AS total,
+                    SUM(has_certificate = 1) AS certificates,
+                    SUM(completed_at IS NOT NULL) AS completed,
+                    SUM(completed_at IS NULL) AS in_progress
+             FROM external_enrollments'
+        )->fetch();
+        return $row === false ? [] : [
+            'total'        => (int)$row['total'],
+            'certificates' => (int)$row['certificates'],
+            'completed'    => (int)$row['completed'],
+            'in_progress'  => (int)$row['in_progress'],
+        ];
+    } catch (\Exception $e) {
+        return [];
+    }
+}

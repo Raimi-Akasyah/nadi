@@ -1,4 +1,4 @@
-/* NADI LMS design system: deck colours (AWS squid ink, NADI orange and amber), Fredoka + Nunito, mascot and blob motifs.
+﻿/* NADI LMS design system: deck colours (AWS squid ink, NADI orange and amber), Fredoka + Nunito, mascot and blob motifs.
    This file is shared byte for byte with docs/assets/css/app.css. */
 
 /* ---------- Fonts (self-hosted, SIL OFL: see ../fonts/OFL-*.txt) ---------- */
@@ -1628,14 +1628,14 @@ html.js .track-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 
 .admin-login { display: grid; gap: var(--s-4); }
 .admin-login .form { margin: 0; }
 
-/* ── Shell ── */
+/* â”€â”€ Shell â”€â”€ */
 .adm {
   width: 100%; max-width: 1340px; margin: 0 auto;
   padding: 36px 28px 72px;
   display: grid; gap: 28px;
 }
 
-/* ── Top bar ── */
+/* â”€â”€ Top bar â”€â”€ */
 .adm-topbar {
   display: flex; flex-wrap: wrap; align-items: center;
   justify-content: space-between; gap: 16px;
@@ -1647,7 +1647,7 @@ html.js .track-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 
 .adm-title { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); color: var(--navy); line-height: 1.2; }
 .adm-topbar-right { display: flex; gap: 10px; align-items: center; }
 
-/* ── Shared button ── */
+/* â”€â”€ Shared button â”€â”€ */
 .adm-btn {
   display: inline-flex; align-items: center; gap: 7px;
   height: 40px; padding: 0 18px;
@@ -1665,7 +1665,7 @@ html.js .track-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 
 .adm-btn--ghost:hover { background: var(--cream); color: var(--navy); }
 .adm-btn--sm { height: 34px; padding: 0 14px; font-size: .8125rem; }
 
-/* ── Stat cards ── */
+/* â”€â”€ Stat cards â”€â”€ */
 .adm-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
@@ -1689,7 +1689,7 @@ html.js .track-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 
 .adm-stat-num { font-family: var(--font-display); font-size: 2.5rem; font-weight: 600; color: var(--navy); line-height: 1; font-variant-numeric: tabular-nums; }
 .adm-stat-sub { font-size: .8125rem; color: var(--muted); }
 
-/* ── Generic card ── */
+/* â”€â”€ Generic card â”€â”€ */
 .adm-card {
   background: var(--paper);
   border: 1px solid var(--line);
@@ -1699,7 +1699,7 @@ html.js .track-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 
 }
 .adm-card-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: .05em; }
 
-/* ── Filter row ── */
+/* â”€â”€ Filter row â”€â”€ */
 .adm-filter-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .adm-field { display: grid; gap: 5px; }
 .adm-label { font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
@@ -1716,11 +1716,11 @@ html.js .track-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 
 }
 .adm-filter-btns { display: flex; gap: 8px; align-items: flex-end; padding-bottom: 1px; }
 
-/* ── 2-col grid ── */
+/* â”€â”€ 2-col grid â”€â”€ */
 .adm-grid2 { display: grid; gap: 20px; }
 @media (min-width: 1000px) { .adm-grid2 { grid-template-columns: 1.1fr 1fr; } }
 
-/* ── Table ── */
+/* â”€â”€ Table â”€â”€ */
 .adm-table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--line); margin: 0 -4px; }
 .adm-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .adm-table th, .adm-table td { padding: 11px 14px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); }
@@ -1984,4 +1984,12 @@ main > *:nth-child(3), .content > *:nth-child(3) { animation-delay: .12s; }
 .adm-badge--cancelled {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+/* Admin section label */
+.adm-section-label {
+  font-size: .72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--muted);
+  padding: 4px 0 0;
+  margin-bottom: -8px;
 }
