@@ -32,6 +32,14 @@ return [
     'bonus_section_key' => 'penutup',
     'sections'    => [
         [
+            'key'     => 'video-pengenalan',
+            'title'   => 'Video Pengenalan Program',
+            'lessons' => [
+                ['key' => 'video-pengenalan', 'title' => 'Video Pengenalan Program', 'type' => 'video',
+                 'youtube' => 'dQw4w9WgXcQ', 'duration' => 300],
+            ],
+        ],
+        [
             'key'     => 'pengenalan',
             'title'   => 'Pengenalan',
             'lessons' => [

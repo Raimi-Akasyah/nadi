@@ -18,6 +18,9 @@
     track: 'e-learning',
     trackTitle: 'E-Learning',
     sections: [
+      { key: 'video-pengenalan', title: 'Video Pengenalan Program', lessons: [
+        { key: 'video-pengenalan', title: 'Video Pengenalan Program', type: 'video', youtube: 'dQw4w9WgXcQ', duration: 300 }
+      ] },
       { key: 'pengenalan', title: 'Pengenalan', lessons: [
         { key: 'pengenalan', title: 'Pengenalan', type: 'presentation', slides: [
           { title: 'AI Untuk Komuniti', image: 'assets/slides/page-01.webp' },
