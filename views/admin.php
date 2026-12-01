@@ -6,18 +6,20 @@
 /** @var int $pages */
 /** @var string $search */
 /** @var string $status */
+/** @var array $filters */
+/** @var array $filterOptions */
 require_once __DIR__ . '/icons.php';
 
 $pct = static function (int $part, int $whole): string {
     return $whole > 0 ? (string)round($part * 100 / $whole) . '%' : '-';
 };
-$query = static function (array $extra) use ($search, $status): string {
-    return 'admin.php?' . http_build_query(array_filter(['q' => $search, 'status' => $status] + $extra, static function ($v): bool {
+$query = static function (array $extra) use ($search, $status, $filters): string {
+    return 'admin.php?' . http_build_query(array_filter(['q' => $search, 'status' => $status] + $filters + $extra, static function ($v): bool {
         return $v !== '' && $v !== null;
     }));
 };
-/** @var Course[] $tracks */
-$tracks = $dash['tracks'];
+/** @var Course $course */
+$course = $dash['course'];
 ?>
 <main class="admin-shell">
     <div class="admin-head">
@@ -35,6 +37,41 @@ $tracks = $dash['tracks'];
         </div>
     </div>
 
+    <form method="get" action="admin.php" class="admin-filter-form card">
+        <?php if ($search !== ''): ?><input type="hidden" name="q" value="<?= e($search) ?>"><?php endif; ?>
+        <?php if ($status !== ''): ?><input type="hidden" name="status" value="<?= e($status) ?>"><?php endif; ?>
+        <div class="admin-filter-row">
+            <label>
+                <span class="admin-filter-label">Negeri</span>
+                <select name="negeri">
+                    <option value="">Semua Negeri</option>
+                    <?php foreach ($filterOptions['negeri'] as $opt): ?>
+                        <option value="<?= e($opt) ?>"<?= $filters['negeri'] === $opt ? ' selected' : '' ?>><?= e($opt) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>
+                <span class="admin-filter-label">Pusat NADI</span>
+                <select name="nadi">
+                    <option value="">Semua Pusat NADI</option>
+                    <?php foreach ($filterOptions['nadi_names'] as $opt): ?>
+                        <option value="<?= e($opt) ?>"<?= $filters['nadi'] === $opt ? ' selected' : '' ?>><?= e($opt) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>
+                <span class="admin-filter-label">Dari Tarikh</span>
+                <input type="date" name="date_from" value="<?= e($filters['date_from']) ?>">
+            </label>
+            <label>
+                <span class="admin-filter-label">Hingga Tarikh</span>
+                <input type="date" name="date_to" value="<?= e($filters['date_to']) ?>">
+            </label>
+            <button type="submit" class="btn btn-outline btn-sm">Papar</button>
+            <a class="btn btn-nav btn-sm" href="admin.php">Set semula</a>
+        </div>
+    </form>
+
     <ul class="admin-stats">
         <li class="admin-stat">
             <span class="admin-stat-label">Peserta berdaftar</span>
@@ -46,15 +83,13 @@ $tracks = $dash['tracks'];
             <span class="admin-stat-num"><?= e($dash['certificates']) ?></span>
             <span class="admin-stat-sub"><?= e($pct($dash['certificates'], $dash['learners'])) ?> daripada peserta</span>
         </li>
-        <?php foreach ($tracks as $t): ?>
-            <li class="admin-stat">
-                <span class="admin-stat-label">Mula <?= e($t->trackTitle()) ?></span>
-                <span class="admin-stat-num"><?= e($dash['started'][$t->track()] ?? 0) ?></span>
-                <span class="admin-stat-sub"><?= e($dash['cert_tracks'][$t->track()] ?? 0) ?> sijil melalui <?= e($t->trackTitle()) ?></span>
-            </li>
-        <?php endforeach; ?>
+        <li class="admin-stat">
+            <span class="admin-stat-label">Mula E-Learning</span>
+            <span class="admin-stat-num"><?= e($dash['started']) ?></span>
+            <span class="admin-stat-sub"><?= e($pct($dash['started'], $dash['learners'])) ?> daripada peserta</span>
+        </li>
     </ul>
-    <p class="muted small admin-note"><?= icon('info') ?>"Mula" bermaksud peserta telah menyelesaikan sekurang-kurangnya satu pelajaran dalam cara belajar itu.</p>
+    <p class="muted small admin-note"><?= icon('info') ?>"Mula" bermaksud peserta telah menyelesaikan sekurang-kurangnya satu pelajaran.</p>
 
     <div class="admin-grid">
         <section class="card admin-card" aria-labelledby="kuiz-heading">
@@ -126,7 +161,7 @@ $tracks = $dash['tracks'];
                             <th scope="col">Pusat NADI</th>
                             <th scope="col">Pekerjaan</th>
                             <th scope="col">Daftar</th>
-                            <?php foreach ($tracks as $t): ?><th scope="col"><?= e($t->trackTitle()) ?></th><?php endforeach; ?>
+                            <th scope="col">E-Learning</th>
                             <th scope="col">Kuiz lulus</th>
                             <th scope="col">Sijil</th>
                         </tr>
@@ -135,19 +170,16 @@ $tracks = $dash['tracks'];
                         <?php foreach ($rows as $r):
                             $l = $r['learner'];
                             $c = $r['certificate'];
+                            $ePct = $r['percent'][$course->track()] ?? 0;
                         ?>
                             <tr>
                                 <th scope="row"><?= e($r['name']) ?><span class="admin-sub"><?= e(implode(' · ', array_filter([(string)($l['gender'] ?? ''), 'Umur ' . $l['age']], 'strlen'))) ?></span></th>
                                 <td><?= e($l['email']) ?></td>
-                                <td><?= e(learner_nadi_label(['nadi_name' => $l['nadi_name'] ?? '']) ?: '-') ?>
-                                    <span class="admin-sub"><?= e(implode(', ', array_filter([(string)($l['district'] ?? ''), (string)($l['state'] ?? '')], 'strlen'))) ?><?= ($l['nadi_name'] ?? '') !== '' && ($l['nadi_code'] ?? '') === '' ? ' · Lain-lain' : '' ?></span></td>
+                                <td><?= e($l['nadi_centre'] ?? '-') ?>
+                                    <span class="admin-sub"><?= e($l['nadi_state'] ?? '') ?></span></td>
                                 <td><?= e($l['occupation']) ?></td>
                                 <td class="admin-nowrap"><?= e(format_date_ms((string)$l['created_at'])) ?></td>
-                                <?php foreach ($tracks as $t):
-                                    $p = $r['percent'][$t->track()];
-                                ?>
-                                    <td><div class="admin-bar<?= $p >= 100 ? ' is-complete' : '' ?>" aria-hidden="true"><span style="width: <?= e($p) ?>%"></span></div><?= e($p) ?>%</td>
-                                <?php endforeach; ?>
+                                <td><div class="admin-bar<?= $ePct >= 100 ? ' is-complete' : '' ?>" aria-hidden="true"><span style="width: <?= e($ePct) ?>%"></span></div><?= e($ePct) ?>%</td>
                                 <td><?= e($r['quizzes_passed']) ?><span class="admin-sub"><?= e($r['attempts']) ?> percubaan</span></td>
                                 <td>
                                     <?php if ($c !== null): ?>

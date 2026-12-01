@@ -10,19 +10,17 @@ function now_str(): string
 function learner_create(array $clean, string $tokenHash): int
 {
     $stmt = db()->prepare(
-        'INSERT INTO learners (full_name, age, gender, email, occupation, state, district, nadi_code, nadi_name, token_hash, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO learners (full_name, age, gender, email, occupation, nadi_state, nadi_centre, token_hash, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
     $stmt->execute([
         $clean['full_name'],
         (int)$clean['age'],
         (string)($clean['gender'] ?? ''),
-        $clean['email'],
+        $clean['email'] ?: null,
         (string)($clean['occupation_text'] ?? $clean['occupation'] ?? ''),
-        (string)($clean['state'] ?? ''),
-        (string)($clean['district'] ?? ''),
-        (string)($clean['nadi_code'] ?? ''),
-        (string)($clean['nadi_name'] ?? ''),
+        (string)($clean['state'] ?? $clean['nadi_state'] ?? ''),
+        (string)($clean['nadi_name'] ?? $clean['nadi_centre'] ?? ''),
         $tokenHash,
         now_str(),
     ]);
@@ -256,7 +254,7 @@ function completion_create(int $learnerId, string $courseKey, int $attemptId): a
  * FROM/WHERE for the admin learner list and its parameters (the first one is the course key).
  * $status: '' (all), 'sijil' (has a certificate) or 'belum' (no certificate yet).
  */
-function admin_learner_query(string $courseKey, string $search, string $status): array
+function admin_learner_query(string $courseKey, string $search, string $status, string $negeri = '', string $nadiName = '', string $dateFrom = '', string $dateTo = ''): array
 {
     $sql = ' FROM learners l
         LEFT JOIN completions c ON c.learner_id = l.id AND c.course_key = ?
@@ -265,7 +263,7 @@ function admin_learner_query(string $courseKey, string $search, string $status):
     $params = [$courseKey];
     if ($search !== '') {
         $like = '%' . addcslashes($search, '\\%_') . '%';
-        $sql .= " AND (l.full_name LIKE ? OR l.email LIKE ? OR l.nadi_name LIKE ? OR CONCAT(l.first_name, ' ', l.last_name) LIKE ?)";
+        $sql .= " AND (l.full_name LIKE ? OR l.email LIKE ? OR l.nadi_centre LIKE ? OR CONCAT(l.full_name, ' ', l.full_name) LIKE ?)";
         array_push($params, $like, $like, $like, $like);
     }
     if ($status === 'sijil') {
@@ -273,27 +271,65 @@ function admin_learner_query(string $courseKey, string $search, string $status):
     } elseif ($status === 'belum') {
         $sql .= ' AND c.id IS NULL';
     }
+    if ($negeri !== '') {
+        $sql .= ' AND l.nadi_state = ?';
+        $params[] = $negeri;
+    }
+    if ($nadiName !== '') {
+        $sql .= ' AND l.nadi_centre = ?';
+        $params[] = $nadiName;
+    }
+    if ($dateFrom !== '') {
+        $sql .= ' AND l.created_at >= ?';
+        $params[] = $dateFrom . ' 00:00:00';
+    }
+    if ($dateTo !== '') {
+        $sql .= ' AND l.created_at <= ?';
+        $params[] = $dateTo . ' 23:59:59';
+    }
     return [$sql, $params];
 }
 
-function admin_learners_count(string $courseKey, string $search, string $status): int
+function admin_learners_count(string $courseKey, string $search, string $status, array $filters = []): int
 {
-    [$sql, $params] = admin_learner_query($courseKey, $search, $status);
+    $negeri   = (string)($filters['negeri'] ?? '');
+    $nadiName = (string)($filters['nadi'] ?? '');
+    $dateFrom = (string)($filters['date_from'] ?? '');
+    $dateTo   = (string)($filters['date_to'] ?? '');
+    [$sql, $params] = admin_learner_query($courseKey, $search, $status, $negeri, $nadiName, $dateFrom, $dateTo);
     $stmt = db()->prepare('SELECT COUNT(*)' . $sql);
     $stmt->execute($params);
     return (int)$stmt->fetchColumn();
 }
 
 /** Learners (newest first) with certificate_code, certificate_at and certificate_quiz (quiz key of the completion). */
-function admin_learners_find(string $courseKey, string $search, string $status, int $limit, int $offset): array
+function admin_learners_find(string $courseKey, string $search, string $status, int $limit, int $offset, array $filters = []): array
 {
-    [$sql, $params] = admin_learner_query($courseKey, $search, $status);
+    $negeri   = (string)($filters['negeri'] ?? '');
+    $nadiName = (string)($filters['nadi'] ?? '');
+    $dateFrom = (string)($filters['date_from'] ?? '');
+    $dateTo   = (string)($filters['date_to'] ?? '');
+    [$sql, $params] = admin_learner_query($courseKey, $search, $status, $negeri, $nadiName, $dateFrom, $dateTo);
     $stmt = db()->prepare(
         'SELECT l.*, c.certificate_code, c.completed_at AS certificate_at, a.quiz_key AS certificate_quiz' . $sql
         . ' ORDER BY l.id DESC LIMIT ' . max(1, $limit) . ' OFFSET ' . max(0, $offset)
     );
     $stmt->execute($params);
     return $stmt->fetchAll();
+}
+
+/** Distinct negeri and nadi_name values for the admin filter dropdowns. */
+function admin_filter_options(): array
+{
+    $stmt = db()->prepare('SELECT DISTINCT nadi_state FROM learners WHERE nadi_state IS NOT NULL AND nadi_state <> \'\' ORDER BY nadi_state');
+    $stmt->execute();
+    $negeri = array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+    $stmt = db()->prepare('SELECT DISTINCT nadi_centre FROM learners WHERE nadi_centre IS NOT NULL AND nadi_centre <> \'\' ORDER BY nadi_centre');
+    $stmt->execute();
+    $nadiNames = array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+    return ['negeri' => $negeri, 'nadi_names' => $nadiNames];
 }
 
 /**
@@ -333,31 +369,94 @@ function admin_progress_for(array $ids, string $courseKey): array
  * Totals for the admin dashboard.
  * @param array<string, string[]> $trackLessonKeys track => lesson keys (a learner "started" a track with one done)
  */
-function admin_counts(string $courseKey, string $since, array $trackLessonKeys): array
+function admin_counts(string $courseKey, string $since, array $trackLessonKeys, array $filters = []): array
 {
+    $negeri   = (string)($filters['negeri'] ?? '');
+    $nadiName = (string)($filters['nadi'] ?? '');
+    $dateFrom = (string)($filters['date_from'] ?? '');
+    $dateTo   = (string)($filters['date_to'] ?? '');
+
+    // Build a reusable learner filter clause for queries that join learners.
+    $learnerWhere = '';
+    $learnerParams = [];
+    if ($negeri !== '') {
+        $learnerWhere .= ' AND l.nadi_state = ?';
+        $learnerParams[] = $negeri;
+    }
+    if ($nadiName !== '') {
+        $learnerWhere .= ' AND l.nadi_centre = ?';
+        $learnerParams[] = $nadiName;
+    }
+    if ($dateFrom !== '') {
+        $learnerWhere .= ' AND l.created_at >= ?';
+        $learnerParams[] = $dateFrom . ' 00:00:00';
+    }
+    if ($dateTo !== '') {
+        $learnerWhere .= ' AND l.created_at <= ?';
+        $learnerParams[] = $dateTo . ' 23:59:59';
+    }
+
     $count = static function (string $sql, array $params = []): int {
         $stmt = db()->prepare($sql);
         $stmt->execute($params);
         return (int)$stmt->fetchColumn();
     };
+
+    if ($learnerWhere !== '') {
+        $totalLearners = $count(
+            'SELECT COUNT(*) FROM learners l WHERE 1=1' . $learnerWhere,
+            $learnerParams
+        );
+        $newLearners = $count(
+            'SELECT COUNT(*) FROM learners l WHERE l.created_at >= ?' . $learnerWhere,
+            array_merge([$since], $learnerParams)
+        );
+    } else {
+        $totalLearners = $count('SELECT COUNT(*) FROM learners');
+        $newLearners = $count('SELECT COUNT(*) FROM learners WHERE created_at >= ?', [$since]);
+    }
+
     $started = [];
     foreach ($trackLessonKeys as $track => $keys) {
-        $in = implode(',', array_fill(0, count($keys), '?'));
-        $started[$track] = $keys === [] ? 0
-            : $count("SELECT COUNT(DISTINCT learner_id) FROM lesson_progress WHERE lesson_key IN ($in)", $keys);
+        if ($keys === []) {
+            $started[$track] = 0;
+        } elseif ($learnerWhere !== '') {
+            $in = implode(',', array_fill(0, count($keys), '?'));
+            $started[$track] = $count(
+                "SELECT COUNT(DISTINCT p.learner_id) FROM lesson_progress p JOIN learners l ON l.id = p.learner_id WHERE p.lesson_key IN ($in)" . $learnerWhere,
+                array_merge($keys, $learnerParams)
+            );
+        } else {
+            $in = implode(',', array_fill(0, count($keys), '?'));
+            $started[$track] = $count(
+                "SELECT COUNT(DISTINCT learner_id) FROM lesson_progress WHERE lesson_key IN ($in)",
+                $keys
+            );
+        }
     }
-    $stmt = db()->prepare(
-        'SELECT a.quiz_key, COUNT(*) AS n FROM completions c LEFT JOIN quiz_attempts a ON a.id = c.quiz_attempt_id
-         WHERE c.course_key = ? GROUP BY a.quiz_key'
-    );
-    $stmt->execute([$courseKey]);
+
+    if ($learnerWhere !== '') {
+        $stmt = db()->prepare(
+            'SELECT a.quiz_key, COUNT(*) AS n FROM completions c
+             LEFT JOIN quiz_attempts a ON a.id = c.quiz_attempt_id
+             JOIN learners l ON l.id = c.learner_id
+             WHERE c.course_key = ? AND 1=1' . $learnerWhere . ' GROUP BY a.quiz_key'
+        );
+        $stmt->execute(array_merge([$courseKey], $learnerParams));
+    } else {
+        $stmt = db()->prepare(
+            'SELECT a.quiz_key, COUNT(*) AS n FROM completions c LEFT JOIN quiz_attempts a ON a.id = c.quiz_attempt_id
+             WHERE c.course_key = ? GROUP BY a.quiz_key'
+        );
+        $stmt->execute([$courseKey]);
+    }
     $certificates = [];
     foreach ($stmt->fetchAll() as $r) {
         $certificates[(string)($r['quiz_key'] ?? '')] = (int)$r['n'];
     }
     return [
-        'learners'     => $count('SELECT COUNT(*) FROM learners'),
-        'learners_new' => $count('SELECT COUNT(*) FROM learners WHERE created_at >= ?', [$since]),
+        'learners'     => $totalLearners,
+        'learners_new' => $newLearners,
         'started'      => $started,
         'certificates' => $certificates,
     ];

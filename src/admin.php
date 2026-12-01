@@ -71,11 +71,10 @@ function admin_sign_out(): void
     session_regenerate_id(true);
 }
 
-/** The track a completion came from, by the quiz key of its attempt (the old Kuiz Akhir counts as E-Learning). */
+/** The track a completion came from. Only E-Learning now; always returns Course::load(). */
 function admin_certificate_track(?string $quizKey): Course
 {
-    $course = is_string($quizKey) && $quizKey !== '' ? Course::forLesson($quizKey) : null;
-    return $course ?? Course::load();
+    return Course::load();
 }
 
 /**
@@ -85,23 +84,17 @@ function admin_certificate_track(?string $quizKey): Course
  */
 function admin_learner_summaries(array $rows): array
 {
-    $tracks = Course::all();
-    $quizKeys = [];
-    foreach ($tracks as $t) {
-        foreach ($t->quizLessons() as $q) {
-            $quizKeys[] = $q['key'];
-        }
-    }
-    $progress = admin_progress_for(array_column($rows, 'id'), $tracks[0]->key());
+    $course = Course::load();
+    $quizKeys = array_column($course->quizLessons(), 'key');
+    $progress = admin_progress_for(array_column($rows, 'id'), $course->key());
     $out = [];
     foreach ($rows as $row) {
         $p = $progress[(int)$row['id']] ?? ['lessons' => [], 'passed' => [], 'attempts' => 0];
         $completed = !empty($row['certificate_code']);
         $done = array_fill_keys($p['lessons'], true);
-        $percent = [];
-        foreach ($tracks as $t) {
-            $percent[$t->track()] = $t->percentDone($done + $t->effectivePassed($p['passed'], $completed));
-        }
+        $percent = [
+            $course->track() => $course->percentDone($done + $course->effectivePassed($p['passed'], $completed)),
+        ];
         $out[] = [
             'learner'        => $row,
             'name'           => learner_name($row),
@@ -125,14 +118,13 @@ function admin_learner_summaries(array $rows): array
  */
 function admin_question_stats(array $attemptRows, int $top = 5): array
 {
+    $course = Course::load();
     $byQuiz = [];
     $titles = [];
-    foreach (Course::all() as $t) {
-        foreach ($t->quizLessons() as $ql) {
-            $byQuiz[$ql['key']] = $t->quiz($ql['key'])['questions'];
-            foreach ($byQuiz[$ql['key']] as $q) {
-                $titles[$q['id']][$ql['title']] = true;
-            }
+    foreach ($course->quizLessons() as $ql) {
+        $byQuiz[$ql['key']] = $course->quiz($ql['key'])['questions'];
+        foreach ($byQuiz[$ql['key']] as $q) {
+            $titles[$q['id']][$ql['title']] = true;
         }
     }
     $stats = [];
@@ -166,41 +158,32 @@ function admin_question_stats(array $attemptRows, int $top = 5): array
 }
 
 /** Everything the dashboard shows apart from the learner list. */
-function admin_dashboard(): array
+function admin_dashboard(array $filters = []): array
 {
-    $tracks = Course::all();
-    $courseKey = $tracks[0]->key();
-    $lessonKeys = [];
-    foreach ($tracks as $t) {
-        $lessonKeys[$t->track()] = array_column($t->lessons(), 'key');
-    }
-    $counts = admin_counts($courseKey, date('Y-m-d H:i:s', time() - 7 * 86400), $lessonKeys);
-    $certByTrack = array_fill_keys(array_keys(Course::TRACKS), 0);
-    foreach ($counts['certificates'] as $quizKey => $n) {
-        $certByTrack[admin_certificate_track($quizKey)->track()] += $n;
-    }
+    $course = Course::load();
+    $courseKey = $course->key();
+    $lessonKeys = [$course->track() => array_column($course->lessons(), 'key')];
+    $counts = admin_counts($courseKey, date('Y-m-d H:i:s', time() - 7 * 86400), $lessonKeys, $filters);
+    $certificates = array_sum($counts['certificates']);
     $quizCounts = admin_quiz_counts($courseKey);
     $quizzes = [];
-    foreach ($tracks as $t) {
-        foreach ($t->quizLessons() as $q) {
-            $c = $quizCounts[$q['key']] ?? [];
-            $quizzes[] = [
-                'track'           => $t->trackTitle(),
-                'title'           => $q['title'],
-                'learners'        => $c['learners'] ?? 0,
-                'passed_learners' => $c['passed_learners'] ?? 0,
-                'attempts'        => $c['attempts'] ?? 0,
-                'passes'          => $c['passes'] ?? 0,
-            ];
-        }
+    foreach ($course->quizLessons() as $q) {
+        $c = $quizCounts[$q['key']] ?? [];
+        $quizzes[] = [
+            'track'           => $course->trackTitle(),
+            'title'           => $q['title'],
+            'learners'        => $c['learners'] ?? 0,
+            'passed_learners' => $c['passed_learners'] ?? 0,
+            'attempts'        => $c['attempts'] ?? 0,
+            'passes'          => $c['passes'] ?? 0,
+        ];
     }
     return [
-        'tracks'       => $tracks,
+        'course'       => $course,
         'learners'     => $counts['learners'],
         'learners_new' => $counts['learners_new'],
-        'started'      => $counts['started'],
-        'certificates' => array_sum($certByTrack),
-        'cert_tracks'  => $certByTrack,
+        'started'      => $counts['started'][$course->track()] ?? 0,
+        'certificates' => $certificates,
         'quizzes'      => $quizzes,
         'questions'    => admin_question_stats(admin_recent_answers($courseKey, 5000)),
     ];
@@ -214,32 +197,27 @@ function admin_csv_cell($value): string
 }
 
 /** Stream the learners matching the current search and filter as CSV (UTF-8 with BOM, so Excel shows Malay text). */
-function admin_export_csv(string $search, string $status): void
+function admin_export_csv(string $search, string $status, array $filters = []): void
 {
-    $tracks = Course::all();
-    $courseKey = $tracks[0]->key();
+    $course = Course::load();
+    $courseKey = $course->key();
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="peserta-nadi-' . date('Ymd-His') . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    $head = ['ID', 'Nama Penuh', 'Umur', 'Jantina', 'E-mel', 'Pekerjaan', 'Negeri', 'Daerah', 'Kod NADI', 'Pusat NADI', 'Tarikh Daftar'];
-    foreach ($tracks as $t) {
-        $head[] = $t->trackTitle() . ' (%)';
-    }
-    array_push($head, 'Kuiz Lulus', 'Jumlah Percubaan Kuiz', 'No. Sijil', 'Tarikh Sijil', 'Sijil Melalui');
+    $head = ['ID', 'Nama Penuh', 'Umur', 'Jantina', 'E-mel', 'Pekerjaan', 'Negeri', 'Daerah', 'Kod NADI', 'Pusat NADI', 'Tarikh Daftar',
+        'E-Learning (%)', 'Kuiz Lulus', 'Jumlah Percubaan Kuiz', 'No. Sijil', 'Tarikh Sijil', 'Sijil Melalui'];
     fputcsv($out, $head, ',', '"', '');
     $batch = 500;
     for ($offset = 0; ; $offset += $batch) {
-        $rows = admin_learners_find($courseKey, $search, $status, $batch, $offset);
+        $rows = admin_learners_find($courseKey, $search, $status, $batch, $offset, $filters);
         foreach (admin_learner_summaries($rows) as $s) {
             $l = $s['learner'];
-            $line = [$l['id'], $s['name'], $l['age'], $l['gender'] ?? '', $l['email'], $l['occupation'], $l['state'] ?? '',
-                $l['district'] ?? '', $l['nadi_code'] ?? '', $l['nadi_name'] ?? '', $l['created_at']];
-            foreach ($tracks as $t) {
-                $line[] = $s['percent'][$t->track()];
-            }
+            $ePct = $s['percent'][$course->track()] ?? 0;
             $c = $s['certificate'];
-            array_push($line, $s['quizzes_passed'], $s['attempts'], $c['code'] ?? '', $c['date'] ?? '', $c['track'] ?? '');
+            $line = [$l['id'], $s['name'], $l['age'], $l['gender'] ?? '', $l['email'], $l['occupation'], $l['nadi_state'] ?? '',
+                $l['nadi_centre'] ?? '', $l['created_at'],
+                $ePct, $s['quizzes_passed'], $s['attempts'], $c['code'] ?? '', $c['date'] ?? '', $c['track'] ?? ''];
             fputcsv($out, array_map('admin_csv_cell', $line), ',', '"', '');
         }
         if (count($rows) < $batch) {
