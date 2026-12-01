@@ -81,24 +81,32 @@ $stats = [
 $stateRows = [];
 
 if (!$fetchError) {
-    // Row index 5 (0-based) holds the stat values
-    $statRow = $allRows[5] ?? [];
-    $stats['total_attendance']  = trim((string)($statRow[0] ?? '—'));
-    $stats['centres_completed'] = trim((string)($statRow[1] ?? '—'));
-    $stats['overall_progress']  = trim((string)($statRow[3] ?? '—'));
-    $stats['cancelled']         = trim((string)($statRow[6] ?? '—'));
+    // Row 0: header labels, Row 1: values
+    // Col positions: 0=total_attendance, 3=centres_completed(label), 6=overall_progress, 8=centres_in_progress, 10=cancelled
+    $statRow = $allRows[1] ?? [];
+    $stats['total_attendance']  = trim((string)($statRow[0]  ?? '—'));
+    $stats['centres_completed'] = trim((string)($statRow[3]  ?? '—'));
+    $stats['overall_progress']  = trim((string)($statRow[6]  ?? '—'));
+    $stats['centres_progress']  = trim((string)($statRow[8]  ?? '—'));
+    $stats['cancelled']         = trim((string)($statRow[10] ?? '—'));
 
-    // State breakdown rows at indices 11–23
-    for ($i = 11; $i <= 23; $i++) {
+    // State breakdown: rows 5-16 (Kedah to TOTAL), stop at "Chart data"
+    for ($i = 5; $i < count($allRows); $i++) {
         $row = $allRows[$i] ?? [];
-        if (empty($row) || trim((string)($row[0] ?? '')) === '') {
+        $col0 = trim((string)($row[0] ?? ''));
+        if ($col0 === '' || $col0 === 'State' || stripos($col0, 'Chart data') !== false || stripos($col0, 'Gender') !== false || stripos($col0, 'Notes') !== false) {
+            if (stripos($col0, 'Chart data') !== false) break;
             continue;
         }
+        $pctRaw = trim((string)($row[3] ?? ''));
+        $pctNum = (float)str_replace('%', '', $pctRaw);
         $stateRows[] = [
-            'state'      => trim((string)($row[0] ?? '')),
+            'state'      => $col0,
             'centres'    => trim((string)($row[1] ?? '')),
             'attendance' => trim((string)($row[2] ?? '')),
-            'pct'        => trim((string)($row[3] ?? '')),
+            'pct'        => $pctRaw,
+            'pct_num'    => $pctNum,
+            'is_total'   => strtoupper($col0) === 'TOTAL',
         ];
     }
 }

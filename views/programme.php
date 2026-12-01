@@ -1,21 +1,25 @@
 <?php
 /**
- * @var array  $stats      Keys: total_attendance, centres_completed, overall_progress, cancelled
- * @var array  $stateRows  Each: state, centres, attendance, pct
+ * @var array  $stats      Keys: total_attendance, centres_completed, overall_progress, centres_progress, cancelled
+ * @var array  $stateRows  Each: state, centres, attendance, pct, pct_num, is_total
  * @var bool   $fetchError
  */
+require_once __DIR__ . '/icons.php';
 ?>
 <div class="adm">
 
-  <!-- ═══ TOP BAR ═══ -->
+  <!-- TOP BAR -->
   <div class="adm-topbar">
     <div class="adm-topbar-left">
       <span class="adm-topbar-label">Panel Penganjur</span>
       <h1 class="adm-title">Dashboard Programme</h1>
     </div>
+    <div class="adm-topbar-right">
+      <span class="adm-footnote"><?= icon('info') ?> Data dari Google Sheets — dikemas kini secara langsung</span>
+    </div>
   </div>
 
-  <!-- ═══ TAB NAV ═══ -->
+  <!-- TAB NAV -->
   <nav class="adm-tabnav">
     <a class="adm-tabnav-item" href="admin.php">Dashboard LMS</a>
     <a class="adm-tabnav-item adm-tabnav-item--active" href="programme.php">Dashboard Programme</a>
@@ -23,68 +27,81 @@
   </nav>
 
   <?php if ($fetchError): ?>
-    <div class="alert alert-error">
-      Gagal memuatkan data daripada Google Sheets. Sila semak sambungan dan cuba lagi.
+    <div class="alert alert-error" role="alert">
+      <?= icon('alert') ?> Gagal memuatkan data daripada Google Sheets. Sila semak sambungan internet server dan cuba lagi.
     </div>
-  <?php endif; ?>
+  <?php else: ?>
 
-  <!-- ═══ STAT CARDS ═══ -->
-  <div class="adm-stats">
+  <!-- STAT CARDS -->
+  <div class="adm-stats" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))">
     <div class="adm-stat adm-stat--blue">
       <div class="adm-stat-top">
-        <span class="adm-stat-label">Total Attendance</span>
+        <span class="adm-stat-label">Total Kehadiran</span>
+        <span class="adm-stat-icon"><?= icon('user') ?></span>
       </div>
-      <div class="adm-stat-num"><?= e($stats['total_attendance']) ?></div>
+      <div class="adm-stat-num" style="font-size:1.6rem"><?= e($stats['total_attendance']) ?></div>
+      <div class="adm-stat-sub">Daripada sasaran 5,010</div>
     </div>
     <div class="adm-stat adm-stat--green">
       <div class="adm-stat-top">
-        <span class="adm-stat-label">NADI Centres Completed</span>
+        <span class="adm-stat-label">Pusat NADI Selesai</span>
+        <span class="adm-stat-icon"><?= icon('check') ?></span>
       </div>
-      <div class="adm-stat-num"><?= e($stats['centres_completed']) ?></div>
+      <div class="adm-stat-num" style="font-size:1.6rem"><?= e($stats['centres_completed']) ?></div>
+      <div class="adm-stat-sub">Daripada sasaran 167 pusat</div>
     </div>
     <div class="adm-stat adm-stat--amber">
       <div class="adm-stat-top">
-        <span class="adm-stat-label">Overall Progress</span>
+        <span class="adm-stat-label">Kemajuan Keseluruhan</span>
+        <span class="adm-stat-icon"><?= icon('flag') ?></span>
       </div>
-      <div class="adm-stat-num"><?= e($stats['overall_progress']) ?></div>
+      <div class="adm-stat-num" style="font-size:1.6rem"><?= e($stats['overall_progress']) ?></div>
+      <div class="adm-stat-sub">Kehadiran vs sasaran</div>
     </div>
-    <div class="adm-stat adm-stat--grey">
+    <div class="adm-stat">
       <div class="adm-stat-top">
-        <span class="adm-stat-label">Cancelled / Rescheduled</span>
+        <span class="adm-stat-label">Pusat Dalam Proses</span>
+        <span class="adm-stat-icon"><?= icon('refresh') ?></span>
       </div>
-      <div class="adm-stat-num"><?= e($stats['cancelled']) ?></div>
+      <div class="adm-stat-num" style="font-size:1.6rem"><?= e($stats['centres_progress'] ?? '—') ?></div>
+      <div class="adm-stat-sub">Sesi belum selesai</div>
+    </div>
+    <div class="adm-stat" style="border-top-color:var(--danger)">
+      <div class="adm-stat-top">
+        <span class="adm-stat-label">Dibatalkan / Dijadual Semula</span>
+        <span class="adm-stat-icon"><?= icon('alert') ?></span>
+      </div>
+      <div class="adm-stat-num" style="font-size:1.6rem"><?= e($stats['cancelled']) ?></div>
+      <div class="adm-stat-sub">Perlu tindakan susulan</div>
     </div>
   </div>
 
-  <!-- ═══ STATE BREAKDOWN ═══ -->
-  <?php if (!$fetchError && $stateRows !== []): ?>
+  <!-- STATE BREAKDOWN TABLE -->
+  <?php if ($stateRows !== []): ?>
   <div class="adm-card">
-    <h2 class="adm-card-title">State Breakdown</h2>
+    <h2 class="adm-card-title">Pecahan Mengikut Negeri</h2>
     <div class="adm-table-wrap">
       <table class="adm-table">
         <thead>
           <tr>
-            <th>State</th>
-            <th>Centres Completed / Target</th>
-            <th>Attendance / Target</th>
-            <th>% Attendance</th>
+            <th>Negeri</th>
+            <th>Pusat Selesai / Sasaran</th>
+            <th>Kehadiran / Sasaran</th>
+            <th>% Kehadiran</th>
           </tr>
         </thead>
         <tbody>
-          <?php foreach ($stateRows as $row):
-            // Parse numeric percent value for the bar width (e.g. "16.1%" → 16.1), clamp 0–100
-            $pctStr = $row['pct'];
-            $pctNum = (float)preg_replace('/[^0-9.]/', '', $pctStr);
-            $pctNum = max(0.0, min(100.0, $pctNum));
-          ?>
-          <tr>
-            <td><?= e($row['state']) ?></td>
-            <td><?= e($row['centres']) ?></td>
-            <td><?= e($row['attendance']) ?></td>
+          <?php foreach ($stateRows as $r): ?>
+          <tr<?= $r['is_total'] ? ' style="font-weight:700;background:var(--navy-tint)"' : '' ?>>
+            <td><?= e($r['state']) ?></td>
+            <td><?= e($r['centres']) ?></td>
+            <td><?= e($r['attendance']) ?></td>
             <td>
               <div class="adm-prog">
-                <div class="adm-bar"><span style="width:<?= e(number_format($pctNum, 1)) ?>%"></span></div>
-                <span class="adm-pct"><?= e($pctStr) ?></span>
+                <div class="adm-bar<?= $r['pct_num'] >= 100 ? ' adm-bar--done' : '' ?>">
+                  <span style="width:<?= e(min(100, $r['pct_num'])) ?>%"></span>
+                </div>
+                <span class="adm-pct"><?= e($r['pct']) ?></span>
               </div>
             </td>
           </tr>
@@ -92,13 +109,9 @@
         </tbody>
       </table>
     </div>
-  </div>
-  <?php elseif (!$fetchError): ?>
-  <div class="adm-card">
-    <div class="adm-empty">
-      <p>Tiada data pecahan negeri ditemui.</p>
-    </div>
+    <p class="adm-footnote"><?= icon('info') ?> Data dikemaskini setiap kali halaman dimuatkan (cache 5 minit).</p>
   </div>
   <?php endif; ?>
 
-</div><!-- /.adm -->
+  <?php endif; ?>
+</div>
