@@ -18,9 +18,6 @@
     track: 'e-learning',
     trackTitle: 'E-Learning',
     sections: [
-      { key: 'video-pengenalan', title: 'Video Pengenalan Program', lessons: [
-        { key: 'video-pengenalan', title: 'Video Pengenalan Program', type: 'video', youtube: 'dQw4w9WgXcQ', duration: 300 }
-      ] },
       { key: 'pengenalan', title: 'Pengenalan', lessons: [
         { key: 'pengenalan', title: 'Pengenalan', type: 'presentation', slides: [
           { title: 'AI Untuk Komuniti', image: 'assets/slides/page-01.webp' },
@@ -297,7 +294,7 @@
   var REMEMBER_MS = 30 * 86400 * 1000; // LEARNER_COOKIE_DAYS in src/helpers.php
   function emptyState() {
     return { learner: null, done: {}, attempts: [], completion: null, remember: false, rememberUntil: 0, lastActive: 0,
-      track: null, videoPos: {} };
+      track: null, videoPos: {}, introSeen: false };
   }
   function storage(remember) {
     try { return remember ? window.localStorage : window.sessionStorage; } catch (e) { return null; }
@@ -456,6 +453,10 @@
     if (r.path === '/pilih') {
       if (!state.learner) return go('#/daftar');
       return renderChoose();
+    }
+    if (r.path === '/video-intro') {
+      if (!state.learner) return go('#/daftar');
+      return renderVideoIntro();
     }
     if (r.path === '/kursus') {
       if (!state.learner) return go('#/daftar');
@@ -638,6 +639,12 @@
   // ---- Pilih Cara Belajar (now direct to course, no track selection) ----
   function renderChoose() {
     if (!state.learner) return go('#/daftar');
+    // New learner (no progress yet) → show intro video first, like pilih.php → video-intro.php
+    var T = currentTrack();
+    var passed = passedSet(T);
+    var done = doneSet(passed);
+    var hasProgress = Object.keys(done).length > 0 || Object.keys(passed).length > 0 || !!state.completion;
+    if (!hasProgress && !state.introSeen) return go('#/video-intro');
     go('#/kursus');
   }
 
@@ -834,7 +841,7 @@
       state.remember = remember;
       state.rememberUntil = remember ? Date.now() + REMEMBER_MS : 0;
       save();
-      go('#/kursus');
+      go('#/pilih');
     });
   }
 
@@ -1670,6 +1677,34 @@
     for (var n = 1; n <= 6; n++) x += ('000000000' + offsets[n]).slice(-10) + ' 00000 n \n';
     push(x + 'trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
     return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  // ---- Video Intro (mirrors video-intro.php) ----
+  function renderVideoIntro() {
+    if (!state.learner) return go('#/daftar');
+    setPage('Video Pengenalan',
+      siteHeader() +
+      '<main class="container narrow page-pad">' +
+      '<div class="card" style="padding:2rem;text-align:center;max-width:700px;margin:0 auto">' +
+      '<h1 style="margin-bottom:0.5rem">Video Pengenalan Program</h1>' +
+      '<p class="muted" style="margin-bottom:1.5rem">Tonton video ini sebelum memulakan kursus.</p>' +
+      '<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;background:#000;margin-bottom:1.5rem">' +
+      '<iframe src="https://www.youtube-nocookie.com/embed/' + e(INTRO_VIDEO_YOUTUBE) + '?rel=0" ' +
+      'title="Video Pengenalan Program" frameborder="0" ' +
+      'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen ' +
+      'style="position:absolute;top:0;left:0;width:100%;height:100%"></iframe>' +
+      '</div>' +
+      '<div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap">' +
+      '<button type="button" class="btn btn-outline" id="intro-skip-btn">Langkau Video</button>' +
+      '<button type="button" class="btn btn-primary btn-lg" id="intro-continue-btn">Teruskan ke Kursus ' + icon('arrow') + '</button>' +
+      '</div></div></main>' + siteFooter());
+    function goToCourse() {
+      state.introSeen = true;
+      save();
+      go('#/kursus');
+    }
+    document.getElementById('intro-skip-btn').addEventListener('click', goToCourse);
+    document.getElementById('intro-continue-btn').addEventListener('click', goToCourse);
   }
 
   // ---- Admin ----
