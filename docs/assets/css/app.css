@@ -1922,3 +1922,66 @@ main > *:nth-child(3), .content > *:nth-child(3) { animation-delay: .12s; }
   body { background: #fff; }
   .card { box-shadow: none; }
 }
+
+/* ---------- Admin tab nav ---------- */
+.adm-tabnav {
+  display: flex;
+  gap: 4px;
+  padding: 0 0 var(--s-4);
+  border-bottom: 2px solid var(--line);
+  margin-bottom: var(--s-4);
+}
+.adm-tabnav-item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 16px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  font-size: .9375rem;
+  color: var(--muted);
+  text-decoration: none;
+  transition: background .15s, color .15s;
+}
+.adm-tabnav-item:hover {
+  background: var(--navy-tint);
+  color: var(--navy);
+}
+.adm-tabnav-item--active {
+  background: var(--navy);
+  color: #fff;
+}
+.adm-tabnav-item--active:hover {
+  background: var(--navy-2);
+  color: #fff;
+}
+
+/* ---------- Programme stat cards (reuse adm-stat colours) ---------- */
+.adm-stat--grey {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+/* ---------- Status badges (Centre Tracker) ---------- */
+.adm-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  font-size: .8125rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.4;
+}
+.adm-badge--completed {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.adm-badge--progress {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+.adm-badge--cancelled {
+  background: var(--danger-soft);
+  color: var(--danger);
+}

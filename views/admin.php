@@ -39,6 +39,13 @@ $course = $dash['course'];
     </div>
   </div>
 
+  <!-- ═══ TAB NAV ═══ -->
+  <nav class="adm-tabnav">
+    <a class="adm-tabnav-item adm-tabnav-item--active" href="admin.php">Dashboard LMS</a>
+    <a class="adm-tabnav-item" href="programme.php">Dashboard Programme</a>
+    <a class="adm-tabnav-item" href="centres.php">Pusat NADI</a>
+  </nav>
+
   <!-- ═══ STAT CARDS ═══ -->
   <div class="adm-stats">
     <div class="adm-stat adm-stat--blue">
