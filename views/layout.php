@@ -22,6 +22,9 @@ $hideHeader = $hideHeader ?? false;
     <div class="site-header-inner">
         <a class="site-logo" href="index.php"><img src="assets/img/logo.svg" alt="NADI" width="108" height="36"></a>
         <?php require __DIR__ . '/partners.php'; ?>
+        <nav class="site-header-nav">
+            <a class="btn btn-nav btn-sm" href="admin.php"><?= icon('lock') ?> Admin</a>
+        </nav>
     </div>
 </header>
 <?php endif; ?>

@@ -29,7 +29,7 @@ $steps = [
                 <h1><?= e($course->title()) ?></h1>
                 <span class="dots" aria-hidden="true"></span>
                 <p class="lead">Pelajari asas kecerdasan buatan (AI) secara percuma mengikut kadar anda sendiri.
-                    Ikuti slaid <?= e($moduleCount) ?> modul, lulus kuiz di hujung setiap modul. Dapatkan markah sekurang-kurangnya <?= e($course->passMark()) ?>% untuk muat turun
+                    Ikuti slaid <?= e($moduleCount) ?> modul + 1 bonus, lulus kuiz di hujung setiap modul. Dapatkan markah sekurang-kurangnya <?= e($course->passMark()) ?>% untuk muat turun
                     sijil penyelesaian anda.</p>
                 <?php if ($learner !== null): ?>
                     <div class="greeting-card">

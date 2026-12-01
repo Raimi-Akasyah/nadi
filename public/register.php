@@ -38,7 +38,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $rawToken = bin2hex(random_bytes(32));
         $id = learner_create($clean, hash('sha256', $rawToken));
         login_learner($id, $rawToken, $remember);
-        // New learners choose E-Learning or Self-Learning first.
         redirect('pilih.php');
     }
     $old = $clean;
