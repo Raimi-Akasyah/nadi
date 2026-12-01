@@ -18,6 +18,9 @@
     track: 'e-learning',
     trackTitle: 'E-Learning',
     sections: [
+      { key: 'video-pengenalan', title: 'Video Pengenalan Program', lessons: [
+        { key: 'video-pengenalan', title: 'Video Pengenalan Program', type: 'video', youtube: 'dQw4w9WgXcQ', duration: 300 }
+      ] },
       { key: 'pengenalan', title: 'Pengenalan', lessons: [
         { key: 'pengenalan', title: 'Pengenalan', type: 'presentation', slides: [
           { title: 'AI Untuk Komuniti', image: 'assets/slides/page-01.webp' },
@@ -92,10 +95,9 @@
     ]
   };
 
-  var INTRO_VIDEO_YOUTUBE = 'dQw4w9WgXcQ';
+  var INTRO_VIDEO_YOUTUBE = 'dQw4w9WgXcQ'; // TODO: tukar kepada YouTube ID video pengenalan sebenar
   // ---- Tracks and course helpers (src/Course.php) ----
   // Only E-Learning now; Self-Learning removed per manager request.
-  function makeTrack(c) {
   var QUIZ = {
     passMark: 75,
     quizzes: {
@@ -465,6 +467,8 @@
       if (!state.completion) return go(courseHref((firstUnpassedQuiz(T, passedSet(T)) || T.lastQuiz).key));
       return renderCertificate();
     }
+    if (r.path === '/admin') return renderAdminLogin();
+    if (r.path === '/admin/dashboard') return renderAdminDashboard();
     return renderLanding();
   }
 
@@ -520,7 +524,9 @@
   function siteHeader() {
     return '<header class="site-header"><div class="site-header-inner">' +
       '<a class="site-logo" href="#/"><img src="assets/img/logo.svg" alt="NADI" width="108" height="36"></a>' +
-      partners() + '</div></header>';
+      partners() +
+      '<a class="btn btn-outline btn-sm site-admin-btn" href="#/admin" style="margin-left:auto">Admin</a>' +
+      '</div></header>';
   }
   // Footer of views/layout.php. The draft has no verification page, so it has no verify link.
   function siteFooter() {
@@ -828,7 +834,7 @@
       state.remember = remember;
       state.rememberUntil = remember ? Date.now() + REMEMBER_MS : 0;
       save();
-      go('#/pilih');
+      go('#/kursus');
     });
   }
 
@@ -1664,6 +1670,127 @@
     for (var n = 1; n <= 6; n++) x += ('000000000' + offsets[n]).slice(-10) + ' 00000 n \n';
     push(x + 'trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
     return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  // ---- Admin ----
+  var ADMIN_PASSWORD = 'nadi2025';
+  var ADMIN_SESSION_KEY = 'nadi-admin-v1';
+
+  function adminLoggedIn() {
+    try { return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1'; } catch (e) { return false; }
+  }
+  function adminLogin() {
+    try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (e) { /* ignore */ }
+  }
+  function adminLogout() {
+    try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) { /* ignore */ }
+    go('#/admin');
+  }
+
+  // Collect all learner records stored across both sessionStorage and localStorage keys.
+  // In this static draft every tab/session saves its own state; we can only read the current one.
+  function getAllLearners() {
+    var learners = [];
+    var seen = {};
+    [storage(false), storage(true)].forEach(function (store) {
+      var s = read(store);
+      if (s && s.learner) {
+        var key = (s.learner.email || '') + '|' + (s.learner.full_name || '');
+        if (!seen[key]) {
+          seen[key] = true;
+          learners.push({
+            nama: s.learner.full_name || '-',
+            umur: s.learner.age || '-',
+            jantina: s.learner.gender || '-',
+            email: s.learner.email || '-',
+            pekerjaan: s.learner.occupation || '-',
+            negeri: s.learner.state || '-',
+            daerah: s.learner.district || '-',
+            nadi: s.learner.nadi_name || '-',
+            selesai: s.completion ? 'Ya' : 'Tidak',
+            daftar: s.lastActive ? new Date(s.lastActive).toLocaleString('ms-MY') : '-'
+          });
+        }
+      }
+    });
+    return learners;
+  }
+
+  function renderAdminLogin() {
+    setPage('Log Masuk Admin', siteHeader() +
+      '<main class="container narrow page-pad">' +
+      '<div class="card" style="max-width:420px;margin:3rem auto;padding:2rem">' +
+      '<h1 style="margin-bottom:1.5rem">Log Masuk Admin</h1>' +
+      '<form id="admin-login-form">' +
+      '<div class="field"><label class="label" for="admin-pw">Kata Laluan</label>' +
+      '<input class="input" type="password" id="admin-pw" name="password" autocomplete="current-password" required></div>' +
+      '<div id="admin-login-err" class="alert alert-error" style="display:none;margin-top:1rem">Kata laluan salah.</div>' +
+      '<button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:1.5rem">Log Masuk ' + icon('arrow') + '</button>' +
+      '</form></div></main>' + siteFooter());
+    document.getElementById('admin-login-form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var pw = document.getElementById('admin-pw').value;
+      if (pw === ADMIN_PASSWORD) {
+        adminLogin();
+        go('#/admin/dashboard');
+      } else {
+        document.getElementById('admin-login-err').style.display = '';
+        document.getElementById('admin-pw').value = '';
+        document.getElementById('admin-pw').focus();
+      }
+    });
+  }
+
+  function renderAdminDashboard() {
+    if (!adminLoggedIn()) return go('#/admin');
+    var learners = getAllLearners();
+    var rows = learners.length === 0
+      ? '<tr><td colspan="10" style="text-align:center;padding:2rem;color:#888">Tiada data pendaftar dalam sesi ini.</td></tr>'
+      : learners.map(function (l) {
+          return '<tr>' +
+            '<td>' + e(l.nama) + '</td>' +
+            '<td>' + e(String(l.umur)) + '</td>' +
+            '<td>' + e(l.jantina) + '</td>' +
+            '<td>' + e(l.email) + '</td>' +
+            '<td>' + e(l.pekerjaan) + '</td>' +
+            '<td>' + e(l.negeri) + '</td>' +
+            '<td>' + e(l.daerah) + '</td>' +
+            '<td>' + e(l.nadi) + '</td>' +
+            '<td>' + e(l.selesai) + '</td>' +
+            '<td style="font-size:0.8em">' + e(l.daftar) + '</td>' +
+            '</tr>';
+        }).join('');
+
+    setPage('Admin Dashboard',
+      '<header class="site-header"><div class="site-header-inner">' +
+      '<a class="site-logo" href="#/"><img src="assets/img/logo.svg" alt="NADI" width="108" height="36"></a>' +
+      partners() +
+      '<button type="button" class="btn btn-outline btn-sm" id="admin-logout-btn" style="margin-left:auto">Log Keluar</button>' +
+      '</div></header>' +
+      '<main class="container page-pad">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem">' +
+      '<h1 style="margin:0">Dashboard Admin</h1>' +
+      '<span class="badge">' + learners.length + ' pendaftar</span>' +
+      '</div>' +
+      '<div style="overflow-x:auto">' +
+      '<table style="width:100%;border-collapse:collapse;font-size:0.9em">' +
+      '<thead><tr style="background:#0b3c6e;color:#fff">' +
+      '<th style="padding:0.6rem 0.8rem;text-align:left">Nama</th>' +
+      '<th style="padding:0.6rem 0.8rem;text-align:left">Umur</th>' +
+      '<th style="padding:0.6rem 0.8rem;text-align:left">Jantina</th>' +
+      '<th style="padding:0.6rem 0.8rem;text-align:left">E-mel</th>' +
+      '<th style="padding:0.6rem 0.8rem;text-align:left">Pekerjaan</th>' +
+      '<th style="padding:0.6rem 0.8rem;text-align:left">Negeri</th>' +
+      '<th style="padding:0.6rem 0.8rem;text-align:left">Daerah</th>' +
+      '<th style="padding:0.6rem 0.8rem;text-align:left">NADI</th>' +
+      '<th style="padding:0.6rem 0.8rem;text-align:left">Selesai</th>' +
+      '<th style="padding:0.6rem 0.8rem;text-align:left">Masa Aktif</th>' +
+      '</tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+      '</table></div>' +
+      '<p class="small muted" style="margin-top:1rem">' + icon('info') + ' Dashboard ini hanya membaca data sesi semasa (browser ini). Data dari sesi/tab lain tidak tersedia dalam versi statik.</p>' +
+      '</main>' + siteFooter());
+    document.getElementById('admin-logout-btn').addEventListener('click', adminLogout);
   }
 
   window.addEventListener('hashchange', render);
