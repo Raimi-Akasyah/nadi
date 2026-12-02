@@ -5,6 +5,11 @@
  * @var bool   $fetchError
  */
 require_once __DIR__ . '/icons.php';
+
+/** Programme participant target — update here when the goal changes. */
+if (!defined('PROG_TARGET')) {
+    define('PROG_TARGET', '5,010');
+}
 ?>
 <div class="adm">
 
@@ -40,7 +45,7 @@ require_once __DIR__ . '/icons.php';
         <span class="adm-stat-icon"><?= icon('user') ?></span>
       </div>
       <div class="adm-stat-num" style="font-size:1.6rem"><?= e($stats['total_attendance']) ?></div>
-      <div class="adm-stat-sub">Daripada sasaran 5,010</div>
+      <div class="adm-stat-sub">Daripada sasaran <?= PROG_TARGET ?></div>
     </div>
     <div class="adm-stat adm-stat--green">
       <div class="adm-stat-top">
@@ -63,7 +68,7 @@ require_once __DIR__ . '/icons.php';
         <span class="adm-stat-label">Sasaran Peserta</span>
         <span class="adm-stat-icon"><?= icon('flag') ?></span>
       </div>
-      <div class="adm-stat-num" style="font-size:1.6rem">5,010</div>
+      <div class="adm-stat-num" style="font-size:1.6rem"><?= PROG_TARGET ?></div>
       <div class="adm-stat-sub">Jumlah sasaran keseluruhan</div>
     </div>
     <div class="adm-stat adm-stat--amber">
