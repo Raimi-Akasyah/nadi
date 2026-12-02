@@ -7,6 +7,7 @@
  * @var string $search        Current search string
  * @var bool   $fetchError
  */
+require_once __DIR__ . '/icons.php';
 
 /**
  * Map a status string to a badge modifier class.
@@ -48,6 +49,155 @@ $badgeClass = static function (string $status): string {
       Gagal memuatkan data daripada Google Sheets. Sila semak sambungan dan cuba lagi.
     </div>
   <?php endif; ?>
+
+  <?php if (!$fetchError && $rows !== []): ?>
+
+  <?php
+  /* ── Section 1: Top 3 Performing Centres ── */
+  $completedRows = array_filter($rows, fn($r) => stripos((string)($r[7] ?? ''), 'completed') !== false);
+  usort($completedRows, fn($a, $b) => (int)($b[8] ?? 0) <=> (int)($a[8] ?? 0));
+  $top3 = array_slice(array_values($completedRows), 0, 3);
+  ?>
+
+  <!-- ═══ SECTION 1 — TOP 3 PERFORMING CENTRES ═══ -->
+  <div class="prog-banner prog-banner--top">
+    🏆
+    <div>3 Pusat Prestasi Terbaik</div>
+  </div>
+
+  <?php if ($top3 !== []): ?>
+  <div class="prog-card-grid">
+    <?php foreach ($top3 as $i => $r):
+      $rankNum = $i + 1;
+      $rankMod = $rankNum <= 3 ? ' prog-rank-badge--' . $rankNum : '';
+      $target  = (int)($r[4] ?? 0);
+      $att     = (int)($r[8] ?? 0);
+      $rate    = $target > 0 ? round($att / $target * 100) : 0;
+      $status  = trim((string)($r[7] ?? ''));
+      $bClass  = $badgeClass($status);
+    ?>
+    <div class="prog-rank-card">
+      <div><span class="prog-rank-badge<?= $rankMod ?>">#<?= $rankNum ?></span></div>
+      <div class="prog-rank-card-name"><?= e($r[3] ?? '') ?></div>
+      <div class="prog-rank-card-sub"><?= e($r[1] ?? '') ?> &bull; <?= e($r[2] ?? '') ?></div>
+      <?php if (trim((string)($r[5] ?? '')) !== ''): ?>
+        <div><span class="chip"><?= e($r[5]) ?></span></div>
+      <?php endif; ?>
+      <div class="prog-rank-card-stat">Kehadiran / Sasaran: <strong><?= e($att) ?> / <?= e($target) ?></strong></div>
+      <div class="prog-rank-card-stat">Kadar Kehadiran: <strong><?= e($rate) ?>%</strong></div>
+      <div class="prog-rank-card-sub">Tarikh Sesi: <?= e($r[6] ?? '') ?></div>
+      <?php if ($status !== ''): ?>
+        <div><span class="adm-badge <?= e($bClass) ?>"><?= e($status) ?></span></div>
+      <?php endif; ?>
+    </div>
+    <?php endforeach; ?>
+  </div>
+  <?php else: ?>
+    <p class="adm-footnote">Tiada data.</p>
+  <?php endif; ?>
+
+  <?php
+  /* ── Section 2: Bottom 3 Performing Centres ── */
+  $completedWithAtt = array_filter($completedRows, fn($r) => (int)($r[8] ?? 0) > 0 && (int)($r[4] ?? 0) > 0);
+  usort($completedWithAtt, function($a, $b) {
+      $rateA = (int)($a[8] ?? 0) / (int)($a[4] ?? 1);
+      $rateB = (int)($b[8] ?? 0) / (int)($b[4] ?? 1);
+      return $rateA <=> $rateB;
+  });
+  $bottom3 = array_slice(array_values($completedWithAtt), 0, 3);
+  ?>
+
+  <!-- ═══ SECTION 2 — BOTTOM 3 PERFORMING CENTRES ═══ -->
+  <div class="prog-banner prog-banner--bottom">
+    <?= icon('alert') ?>
+    <div>3 Pusat Prestasi Terendah</div>
+  </div>
+
+  <?php if ($bottom3 !== []): ?>
+  <div class="prog-card-grid">
+    <?php foreach ($bottom3 as $r):
+      $target  = (int)($r[4] ?? 0);
+      $att     = (int)($r[8] ?? 0);
+      $rate    = $target > 0 ? round($att / $target * 100) : 0;
+      $status  = trim((string)($r[7] ?? ''));
+      $bClass  = $badgeClass($status);
+    ?>
+    <div class="prog-rank-card">
+      <div><span class="prog-rank-badge prog-rank-badge--low">Terendah</span></div>
+      <div class="prog-rank-card-name"><?= e($r[3] ?? '') ?></div>
+      <div class="prog-rank-card-sub"><?= e($r[1] ?? '') ?> &bull; <?= e($r[2] ?? '') ?></div>
+      <?php if (trim((string)($r[5] ?? '')) !== ''): ?>
+        <div><span class="chip"><?= e($r[5]) ?></span></div>
+      <?php endif; ?>
+      <div class="prog-rank-card-stat">Kehadiran / Sasaran: <strong><?= e($att) ?> / <?= e($target) ?></strong></div>
+      <div class="prog-rank-card-stat">Kadar Kehadiran: <strong><?= e($rate) ?>%</strong></div>
+      <div class="prog-rank-card-sub">Tarikh Sesi: <?= e($r[6] ?? '') ?></div>
+      <?php if ($status !== ''): ?>
+        <div><span class="adm-badge <?= e($bClass) ?>"><?= e($status) ?></span></div>
+      <?php endif; ?>
+    </div>
+    <?php endforeach; ?>
+  </div>
+  <?php else: ?>
+    <p class="adm-footnote">Tiada data.</p>
+  <?php endif; ?>
+
+  <?php
+  /* ── Section 3: Session Mode Summary ── */
+  $modeSummary = [];
+  foreach ($rows as $r) {
+      $mode = trim((string)($r[5] ?? ''));
+      if ($mode === '') continue;
+      if (!isset($modeSummary[$mode])) {
+          $modeSummary[$mode] = ['count' => 0, 'attendance' => 0, 'completed' => 0];
+      }
+      $modeSummary[$mode]['count']++;
+      $modeSummary[$mode]['attendance'] += (int)($r[8] ?? 0);
+      if (stripos((string)($r[7] ?? ''), 'completed') !== false) {
+          $modeSummary[$mode]['completed']++;
+      }
+  }
+  ?>
+
+  <!-- ═══ SECTION 3 — SESSION MODE SUMMARY ═══ -->
+  <div class="prog-banner prog-banner--mode">
+    <?= icon('info') ?>
+    <div>Ringkasan Mod Sesi</div>
+  </div>
+
+  <?php if ($modeSummary !== []): ?>
+  <div class="prog-card-grid">
+    <?php foreach ($modeSummary as $mode => $data):
+      $avgAtt = $data['completed'] > 0 ? round($data['attendance'] / $data['completed']) : 0;
+    ?>
+    <div class="prog-mode-card">
+      <div class="prog-mode-card-title"><?= e($mode) ?></div>
+      <div class="prog-mode-card-row">
+        <span>Pusat</span>
+        <span class="prog-mode-card-val"><?= e($data['count']) ?></span>
+      </div>
+      <div class="prog-mode-card-row">
+        <span>Jumlah peserta</span>
+        <span class="prog-mode-card-val"><?= e($data['attendance']) ?></span>
+      </div>
+      <div class="prog-mode-card-row">
+        <span>Pusat selesai</span>
+        <span class="prog-mode-card-val"><?= e($data['completed']) ?></span>
+      </div>
+      <div class="prog-mode-card-row">
+        <span>Avg kehadiran / selesai</span>
+        <span class="prog-mode-card-val"><?= e($avgAtt) ?></span>
+      </div>
+    </div>
+    <?php endforeach; ?>
+  </div>
+  <?php else: ?>
+    <p class="adm-footnote">Tiada data mod.</p>
+  <?php endif; ?>
+
+  <?php endif; /* end !$fetchError && $rows !== [] */ ?>
+
+  <!-- ═══ SECTION 4 — FILTER + FULL TABLE ═══ -->
 
   <!-- ═══ FILTER ═══ -->
   <div class="adm-card">

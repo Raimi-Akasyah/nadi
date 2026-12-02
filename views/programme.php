@@ -32,7 +32,7 @@ require_once __DIR__ . '/icons.php';
     </div>
   <?php else: ?>
 
-  <!-- STAT CARDS -->
+  <!-- SECTION 1 — STAT STRIP (6 cards) -->
   <div class="adm-stats" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))">
     <div class="adm-stat adm-stat--blue">
       <div class="adm-stat-top">
@@ -50,6 +50,22 @@ require_once __DIR__ . '/icons.php';
       <div class="adm-stat-num" style="font-size:1.6rem"><?= e($stats['centres_completed']) ?></div>
       <div class="adm-stat-sub">Daripada sasaran 167 pusat</div>
     </div>
+    <div class="adm-stat" style="border-top-color:var(--danger)">
+      <div class="adm-stat-top">
+        <span class="adm-stat-label">Dibatalkan / Dijadual Semula</span>
+        <span class="adm-stat-icon"><?= icon('alert') ?></span>
+      </div>
+      <div class="adm-stat-num" style="font-size:1.6rem"><?= e($stats['cancelled']) ?></div>
+      <div class="adm-stat-sub">Perlu tindakan susulan</div>
+    </div>
+    <div class="adm-stat adm-stat--amber">
+      <div class="adm-stat-top">
+        <span class="adm-stat-label">Sasaran Peserta</span>
+        <span class="adm-stat-icon"><?= icon('flag') ?></span>
+      </div>
+      <div class="adm-stat-num" style="font-size:1.6rem">5,010</div>
+      <div class="adm-stat-sub">Jumlah sasaran keseluruhan</div>
+    </div>
     <div class="adm-stat adm-stat--amber">
       <div class="adm-stat-top">
         <span class="adm-stat-label">Kemajuan Keseluruhan</span>
@@ -66,17 +82,18 @@ require_once __DIR__ . '/icons.php';
       <div class="adm-stat-num" style="font-size:1.6rem"><?= e($stats['centres_progress'] ?? '—') ?></div>
       <div class="adm-stat-sub">Sesi belum selesai</div>
     </div>
-    <div class="adm-stat" style="border-top-color:var(--danger)">
-      <div class="adm-stat-top">
-        <span class="adm-stat-label">Dibatalkan / Dijadual Semula</span>
-        <span class="adm-stat-icon"><?= icon('alert') ?></span>
-      </div>
-      <div class="adm-stat-num" style="font-size:1.6rem"><?= e($stats['cancelled']) ?></div>
-      <div class="adm-stat-sub">Perlu tindakan susulan</div>
+  </div>
+
+  <!-- SECTION 2 — SESSION MODE BREAKDOWN BANNER -->
+  <div class="prog-banner prog-banner--mode">
+    <?= icon('info') ?>
+    <div>
+      <div>Pecahan Mod Sesi</div>
+      <div style="font-weight:400;font-size:.9rem;margin-top:2px">Lihat tab Pusat NADI untuk pecahan mengikut mod sesi. Data mod sesi tidak tersedia dalam sumber data programme ini.</div>
     </div>
   </div>
 
-  <!-- STATE BREAKDOWN TABLE -->
+  <!-- SECTION 3 — STATE COVERAGE TABLE -->
   <?php if ($stateRows !== []): ?>
   <div class="adm-card">
     <h2 class="adm-card-title">Pecahan Mengikut Negeri</h2>
@@ -92,7 +109,7 @@ require_once __DIR__ . '/icons.php';
         </thead>
         <tbody>
           <?php foreach ($stateRows as $r): ?>
-          <tr<?= $r['is_total'] ? ' style="font-weight:700;background:var(--navy-tint)"' : '' ?>>
+          <tr<?= $r['is_total'] ? ' class="prog-total-row"' : '' ?>>
             <td><?= e($r['state']) ?></td>
             <td><?= e($r['centres']) ?></td>
             <td><?= e($r['attendance']) ?></td>
